@@ -174,6 +174,7 @@ func TestNetworkDNSReloadOnlyForParameterChanges(t *testing.T) {
 			writeRuntime(original)
 			var actual atomic.Value
 			actual.Store("Rule")
+			var modeReads, modeWrites atomic.Int32
 			var failAPI atomic.Bool
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				if failAPI.Load() {
@@ -183,9 +184,11 @@ func TestNetworkDNSReloadOnlyForParameterChanges(t *testing.T) {
 				var payload []byte
 				switch r.URL.Path {
 				case "/daemon.StartedService/GetClashModeStatus":
+					modeReads.Add(1)
 					payload = protowire.AppendTag(payload, 2, protowire.BytesType)
 					payload = protowire.AppendString(payload, actual.Load().(string))
 				case "/daemon.StartedService/SetClashMode":
+					modeWrites.Add(1)
 					body, _ := io.ReadAll(r.Body)
 					if len(body) < 6 {
 						t.Error("无效模式请求")
@@ -228,8 +231,15 @@ func TestNetworkDNSReloadOnlyForParameterChanges(t *testing.T) {
 			if _, err := applyNetworkPolicy(t.Context(), options, modes, plan, true, reload); err != nil {
 				t.Fatal(err)
 			}
+			if reads, writes := modeReads.Load(), modeWrites.Load(); reads != 2 || writes != 0 {
+				t.Fatalf("重载前后应分别读取旧、新核心模式，不应重复设置：读 %d，写 %d", reads, writes)
+			}
+			before := modeReads.Load()
 			if _, err := applyNetworkPolicy(t.Context(), options, modes, plan, true, reload); err != nil || reloads != 1 {
 				t.Fatalf("相同 DNS 重复重载: %d %v", reloads, err)
+			}
+			if reads, writes := modeReads.Load()-before, modeWrites.Load(); reads != 1 || writes != 0 {
+				t.Fatalf("有效配置未变化时应只读取一次模式：读 %d，写 %d", reads, writes)
 			}
 			plan.DesiredMode = "Rule"
 			plan.Target = "proxying"
@@ -237,8 +247,12 @@ func TestNetworkDNSReloadOnlyForParameterChanges(t *testing.T) {
 				t.Fatalf("DNS 未恢复: %d %v", reloads, err)
 			}
 			actual.Store("Direct")
+			before = modeReads.Load()
 			if _, err := applyNetworkPolicy(t.Context(), options, modes, plan, true, reload); err != nil || actual.Load() != "Rule" || reloads != 2 {
 				t.Fatalf("API 模式校准触发了重载: %d %s %v", reloads, actual.Load(), err)
+			}
+			if reads, writes := modeReads.Load()-before, modeWrites.Load(); reads != 2 || writes != 1 {
+				t.Fatalf("切换模式应读、写一次并回读确认：读 %d，写 %d", reads, writes)
 			}
 			failAPI.Store(true)
 			plan.DesiredMode = "Direct"

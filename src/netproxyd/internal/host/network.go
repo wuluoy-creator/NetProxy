@@ -166,12 +166,6 @@ func applyNetworkPolicy(ctx context.Context, options Options, modes moduleconfig
 		}
 	}
 	if running {
-		// API 失败不能触发重载；只有已确认的运行时参数变化才允许重载。
-		runtimeMode, err := service.ReadRuntimeMode(ctx, options.ServiceOptions())
-		if err != nil {
-			return result, err
-		}
-		result.RuntimeMode = runtimeMode
 		config, err := inbound.Load(options.InboundConfig)
 		if err != nil {
 			return result, err
@@ -193,6 +187,12 @@ func applyNetworkPolicy(ctx context.Context, options Options, modes moduleconfig
 			return result, err
 		}
 		if current != wanted {
+			// 只有需要重载时才先读取旧模式，避免无重载时重复读取；API 失败仍拒绝重载。
+			runtimeMode, err := service.ReadRuntimeMode(ctx, options.ServiceOptions())
+			if err != nil {
+				return result, err
+			}
+			result.RuntimeMode = runtimeMode
 			if err := ctx.Err(); err != nil {
 				return result, err
 			}
