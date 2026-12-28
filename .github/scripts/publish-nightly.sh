@@ -2,7 +2,7 @@
 # 文件: .github/scripts/publish-nightly.sh
 # 功能: 发布已验证的 Android 模块开发包，保留同一个 nightly Release
 # 用法: publish-nightly.sh <模块包文件名> <发布说明>
-# 依赖: GitHub CLI、GITHUB_REPOSITORY、GITHUB_SHA、GH_TOKEN
+# 依赖: GitHub CLI、mktemp、GITHUB_REPOSITORY、GITHUB_SHA、GH_TOKEN
 
 set -eu
 
@@ -17,9 +17,12 @@ title="NetProxy 测试版"
 
 sh "$(dirname "$0")/release-packages.sh" "$module" "$tag" >/dev/null
 
+lookup_error=$(mktemp)
+trap 'rm -f "$lookup_error"' EXIT
+# gh 的 JSON 错误正文可能没有换行，只从 stderr 判断 HTTP 状态。
 if assets=$(gh api "repos/$repo/releases/tags/$tag" --jq '
   if .immutable or .draft or (.prerelease | not) then error("不是可更新的 nightly 预发布")
-  else .assets[] | select(.state == "uploaded") | .name end' 2>&1); then
+  else .assets[] | select(.state == "uploaded") | .name end' 2>"$lookup_error"); then
   # nightly 标签只用作固定下载入口，不随构建推送；实际源码由发布说明标明。
   # 模块文件名按版本和提交计数生成，但同一次提交重试时可能与旧附件同名；必须覆盖，不能只更新说明。
   gh release upload "$tag" "$module" --clobber --repo "$repo"
@@ -34,9 +37,9 @@ if assets=$(gh api "repos/$repo/releases/tags/$tag" --jq '
   done <<EOF
 $assets
 EOF
-elif printf '%s\n' "$assets" | grep -Eq '^gh: .*\(HTTP 404\)$'; then
+elif grep -Eq '^gh: .*\(HTTP 404\)$' "$lookup_error"; then
   gh release create "$tag" --target "$commit" --prerelease --latest=false --title "$title" --notes-file "$notes" --repo "$repo" "$module" update.json update-lite.json
 else
-  printf '%s\n' "$assets" >&2
+  cat "$lookup_error" >&2
   exit 1
 fi

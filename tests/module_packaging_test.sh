@@ -130,25 +130,16 @@ assert_contains "$CI_WORKFLOW" 'MODULE_NAME: ${{ needs.build.outputs.module_name
 assert_contains "$SHARED_WORKFLOW" 'compression-level: 0'
 assert_contains "$SHARED_WORKFLOW" '            src/defaults/config/singbox'
 assert_contains "$CI_WORKFLOW" 'sh .github/scripts/publish-nightly.sh "$MODULE_NAME" "$notes_file"'
-assert_contains "$CI_WORKFLOW" 'git log -1 --format=%s "$GITHUB_SHA" | jq -Rr'
 assert_contains "$CI_WORKFLOW" 'compare/${base_tag}...${GITHUB_SHA}'
-assert_not_contains "$CI_WORKFLOW" 'compare/.*\.\.\.nightly|持续集成构建成功'
-assert_contains "$CI_WORKFLOW" '<b>测试版构建成功</b>'
+assert_not_contains "$CI_WORKFLOW" 'compare/.*\.\.\.nightly|Telegram 构建成功通知|测试版构建成功|steps\.nightly\.outputs\.subject'
 assert_contains "$CI_WORKFLOW" 'parse-mode: html'
 assert_contains "$CI_WORKFLOW" 'disable-web-page-preview: true'
 assert_contains "$CI_WORKFLOW" '<b>测试版构建或发布失败</b>'
-for label in 下载开发包 提交记录 构建日志; do
-  expected=2
-  [ "$label" != 下载开发包 ] || expected=1
-  test "$(grep -Ec "^[[:space:]]+<a href=\"[^\"]+\">$label</a>$" "$CI_WORKFLOW")" -eq "$expected"
+for label in 提交记录 构建日志; do
+  test "$(grep -Ec "^[[:space:]]+<a href=\"[^\"]+\">$label</a>$" "$CI_WORKFLOW")" -eq 1
 done
 assert_contains "$RELEASE_WORKFLOW" '<b>${{ github.ref_name }} 正式发布</b>'
-sed -n '/      - name: Telegram 构建成功通知/,/        with:/p' "$CI_WORKFLOW" |
-  grep -Fq 'continue-on-error: true' || {
-    printf '%s\n' 'Telegram 通知失败不得改变已成功的构建与发布结果' >&2
-    exit 1
-  }
-if sed -n '/      - name: 发布 Pre-release 到 GitHub Release/,/      - name: Telegram 构建成功通知/p' "$CI_WORKFLOW" |
+if sed -n '/      - name: 发布 Pre-release 到 GitHub Release/,/^  failure:/p' "$CI_WORKFLOW" |
     grep -Fq 'continue-on-error:'; then
   printf '%s\n' '开发包发布失败必须阻止 CI 成功' >&2
   exit 1

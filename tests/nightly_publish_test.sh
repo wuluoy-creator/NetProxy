@@ -18,7 +18,12 @@ case "$1" in
   api)
     echo lookup >> "$CALLS"
     case "$SCENARIO" in
-      missing) echo 'gh: Not Found (HTTP 404)' >&2; exit 1 ;;
+      missing)
+        # gh 把无换行的 JSON 错误正文写到 stdout，再向 stderr 写 HTTP 状态。
+        printf '%s' '{"message":"Not Found","documentation_url":"https://docs.github.com/rest/releases/releases","status":"404"}'
+        echo 'gh: Not Found (HTTP 404)' >&2
+        exit 1
+        ;;
       unavailable) echo 'gh: Server Error (HTTP 500)' >&2; exit 1 ;;
       immutable) echo '不是可更新的 nightly 预发布' >&2; exit 1 ;;
     esac
