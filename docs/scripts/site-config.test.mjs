@@ -42,11 +42,8 @@ describe('页面元数据', () => {
 })
 
 describe('文档导航', () => {
-  it('顶部包含开发者 API、独立静态面板入口与一个 GitHub 图标', () => {
-    expect(config.themeConfig.nav.map(item => item.text)).toEqual(['开始使用', '配置参考', '开发者 API', '管理面板', '更新日志', '更多'])
-    expect(config.themeConfig.nav.find(item => item.text === '管理面板')).toEqual({
-      text: '管理面板', link: '/panel/', target: '_self',
-    })
+  it('顶部包含开发者 API 与一个 GitHub 图标，不链接远程面板', () => {
+    expect(config.themeConfig.nav.map(item => item.text)).toEqual(['开始使用', '配置参考', '开发者 API', '更新日志', '更多'])
     expect(config.themeConfig.socialLinks).toEqual([{ icon: 'github', link: 'https://github.com/NetProxy-Project/NetProxy' }])
   })
 
@@ -55,8 +52,7 @@ describe('文档导航', () => {
     function check(items) {
       for (const item of items) {
         if (item.items) check(item.items)
-        // /panel/ 由 Pages 工作流追加，不是 VitePress 路由。
-        if (!item.link || item.link === '/panel/') continue
+        if (!item.link) continue
         const path = resolve(import.meta.dirname, '..', item.link.slice(1))
         const target = item.link.endsWith('.json')
           ? existsSync(resolve(import.meta.dirname, '../public', item.link.slice(1)))

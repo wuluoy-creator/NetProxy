@@ -22,7 +22,6 @@
 <p align="center">
   <a href="https://github.com/NetProxy-Project/NetProxy/releases">下载模块与管理器</a> ·
   <a href="https://www.netproxy.store/">使用文档</a> ·
-  <a href="https://netproxy.store/panel/">在线管理面板</a> ·
   <a href="https://github.com/NetProxy-Project/NetProxy/tree/main/src/manager">管理器源码</a> ·
   <a href="https://t.me/NetProxy_Magisk">Telegram</a>
 </p>
@@ -35,7 +34,7 @@
 
 ## 项目简介
 
-NetProxy 是基于 sing-box 的 Android 透明代理模块。通过模块内置 WebUI 或 [在线 Web 面板](https://netproxy.store/panel/) 切换节点、设置分流、查看流量。
+NetProxy 是基于 sing-box 的 Android 透明代理模块。通过模块内置 WebUI 切换节点、设置分流、查看流量。
 
 ## 界面预览
 

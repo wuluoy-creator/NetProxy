@@ -17,8 +17,8 @@ hero:
       text: 快速开始
       link: /guide/quick-start
     - theme: alt
-      text: 管理面板
-      link: https://netproxy.store/panel/
+      text: 打开模块面板
+      link: /guide/manager
 
 features:
   - title: 导入节点

@@ -174,7 +174,7 @@ jobs:
           node .github/scripts/update-resources.mjs rules
           node .github/scripts/update-resources.mjs actions
 
-      - name: 更新文档站依赖
+      - name: 更新文档检查依赖
         run: |
           (cd docs && npx --yes npm-check-updates@latest --upgrade --target latest --reject vitepress)
           npm install --prefix docs --save-dev vitest@latest vitepress@next --package-lock-only --ignore-scripts --no-audit --no-fund
@@ -206,8 +206,8 @@ jobs:
           checks='[]'
           if ! git diff --quiet -- docs; then
             npm ci --prefix docs --no-audit --no-fund
-            npm run build --prefix docs
-            checks='["docs 构建通过"]'
+            npm run check --prefix docs
+            checks='["文档内容与契约检查通过"]'
           fi
           git diff --check
           node --check .github/scripts/render-update-report.mjs

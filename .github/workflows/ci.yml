@@ -5,7 +5,10 @@ on:
   push:
     branches: [main]
     paths:
-      - 'docs/**'
+      - 'docs/public/openapi.json'
+      - 'docs/scripts/check-api.mjs'
+      - 'docs/package.json'
+      - 'docs/package-lock.json'
       - 'VERSION'
       - 'src/**'
       - 'LICENSE'
@@ -38,7 +41,6 @@ jobs:
     outputs:
       module: ${{ steps.detect.outputs.module }}
       core: ${{ steps.detect.outputs.core }}
-      pages: ${{ steps.detect.outputs.docs == 'true' || steps.detect.outputs.web == 'true' }}
     steps:
       - name: 拉取代码
         uses: actions/checkout@v7
@@ -72,20 +74,6 @@ jobs:
     needs: changes
     if: github.ref == 'refs/heads/main' && needs.changes.outputs.module == 'true'
     uses: ./.github/workflows/build-module.yml
-
-  pages:
-    needs: [changes, build]
-    if: >-
-      ${{ !cancelled() && github.ref == 'refs/heads/main' &&
-      needs.changes.outputs.pages == 'true' &&
-      (needs.build.result == 'success' || needs.changes.outputs.module == 'false') }}
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    uses: ./.github/workflows/docs.yml
-    with:
-      use-panel-artifact: ${{ needs.build.result == 'success' }}
 
   publish:
     name: 发布已验证的开发包

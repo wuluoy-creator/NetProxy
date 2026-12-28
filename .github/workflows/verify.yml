@@ -6,7 +6,10 @@ on:
     paths:
       - 'VERSION'
       - 'src/**'
-      - 'docs/**'
+      - 'docs/public/openapi.json'
+      - 'docs/scripts/check-api.mjs'
+      - 'docs/package.json'
+      - 'docs/package-lock.json'
       - 'LICENSE'
       - 'NOTICE'
       - 'tests/**'
@@ -35,7 +38,6 @@ jobs:
       core: ${{ steps.detect.outputs.core }}
       platform: ${{ steps.detect.outputs.platform }}
       web: ${{ steps.detect.outputs.web }}
-      docs: ${{ steps.detect.outputs.docs }}
     steps:
       - name: 拉取代码
         uses: actions/checkout@v7
@@ -118,34 +120,9 @@ jobs:
             .github/scripts
       - uses: ./.github/actions/build-web
 
-  docs:
-    name: 验证文档站
-    needs: changes
-    if: needs.changes.outputs.docs == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: 拉取文档站
-        uses: actions/checkout@v7
-        with:
-          sparse-checkout: |
-            docs
-            src/defaults/config
-            tests
-
-      - name: 配置 Node
-        uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: docs/package-lock.json
-
-      - name: 构建文档站
-        run: sh tests/verify.sh docs
-
   summary:
     name: 汇总验证结果
-    needs: [changes, core, platform, web, docs]
+    needs: [changes, core, platform, web]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

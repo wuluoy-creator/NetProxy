@@ -3,7 +3,7 @@ import { appendFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
 function allChecks() {
-  return { module: true, core: true, platform: true, web: true, docs: true }
+  return { module: true, core: true, platform: true, web: true }
 }
 
 export function classifyChanges(paths) {
@@ -23,9 +23,9 @@ export function classifyChanges(paths) {
     '.github/actions/build-manager/', '.github/actions/build-web/', '.github/scripts/stage-web-panel.sh')
   const module = build || daemon || web || touches('src/defaults/', 'src/packaging/android/')
   const core = build || daemon || scripts.length > 0 || touches('VERSION', 'src/defaults/', 'src/packaging/android/', 'tests/', 'module.yaml',
-    '.github/kernelsu/', '.github/workflows/update-resources.yml', 'docs/public/openapi.json', 'docs/scripts/check-api.mjs')
-  const docs = touches('docs/', '.github/workflows/docs.yml')
-  return { module, core, platform, web, docs }
+    '.github/kernelsu/', '.github/workflows/update-resources.yml', 'docs/public/openapi.json', 'docs/scripts/check-api.mjs',
+    'docs/package.json', 'docs/package-lock.json')
+  return { module, core, platform, web }
 }
 
 export function lastVerifiedCommit(env, run = execFileSync) {

@@ -71,7 +71,7 @@ tasks.named("wasmJsProductionExecutableCompileSync") {
     mustRunAfter("wasmJsBrowserDevelopmentWebpack")
 }
 
-// 生产入口只引用同一次构建的资源。相对路径同时适用于 /panel/ 和模块 WebView。
+// 模块 WebUI 的入口以相对路径引用同一次构建的资源。
 tasks.named<Sync>("wasmJsBrowserDistribution") {
     exclude("*.map")
     filesMatching("netproxy.js") {

@@ -6,7 +6,7 @@
 
 ## Web 管理器
 
-Android 模块包的 `webroot/index.html` 是 KernelSU 的内置入口；浏览器也可使用独立部署的在线管理面板。两处均使用下述 Wasm 生产构建，通过同一 REST API 和 SSE 连接后台，不通过 Root Shell 转发。
+Android 模块使用 `webroot/index.html` 提供内置 WebUI；也可在模块所在设备访问 `http://127.0.0.1:9090/`。面板仅随模块分发，通过 REST API 和 SSE 连接后台，不通过 Root Shell 转发。
 
 Web 读取所连设备的网卡、应用清单和图标，不读取浏览器所在设备的网络配置。文件导入、诊断包保存和编辑器输入由平台适配。
 
@@ -14,11 +14,9 @@ Web 读取所连设备的网卡、应用清单和图标，不读取浏览器所�
 
 Wasm 链接阶段内存不足时，单独运行 Web 构建并追加 `-Pkotlin.daemon.jvmargs=-Xmx4g --max-workers=2`。
 
-生产构建保留 Wasm 体积优化，不使用 `--fast-math`。Compose 使用 NaN 表示未指定的尺寸；破坏这一语义会使开关和出站模式消失。入口按内容指纹引用 JS、预加载 Wasm 与内置字体。按目录整体部署，不要重命名资源或只替换单个文件。
+生产构建保留 Wasm 体积优化，不使用 `--fast-math`。Compose 使用 NaN 表示未指定的尺寸；破坏这一语义会使开关和出站模式消失。入口按内容指纹引用 JS、预加载 Wasm 与内置字体。打包时保留整个产物目录，不要重命名资源或只替换单个文件。
 
-- 在线面板：为 `/panel/` 的静态文件开启 [Brotli 协商](https://developers.cloudflare.com/speed/optimization/content/compression/)，保留 gzip 回退。Wasm 返回 `Content-Type: application/wasm`；以实际响应的 `Content-Encoding` 和传输字节数为准。GitHub Pages 不会因同目录存在 `.br` 就自动选用它，模块也不分发重复的压缩文件。
-- 缓存：只对带内容指纹的 `/panel/*.wasm`、`/panel/netproxy.*.js` 设置长期缓存。入口 `/panel/`、`/panel/index.html` 和未带指纹的 Compose 资源应重新验证。发布时同步刷新入口与未带指纹的资源，不缓存 API、事件流或认证响应。
-- CI 用 Chrome 在隔离的 `/panel/` 路径模拟 API，检查生产首屏控件、页面切换和重复请求。首屏预算为原始 17 MiB、gzip 5.75 MiB、Brotli 6 级 5 MiB。启动耗时仅作同环境对比。复测时提供 `playwright-core`（版本见构建工作流）和 Chrome，执行 `node web/check-production.cjs web/build/dist/wasmJs/productionExecutable`；可用 `CHROME_BIN` 指定浏览器路径。
+- CI 用 Chrome 在模拟模块回环地址上验证 WebUI，检查生产首屏控件、页面切换和重复请求。首屏预算为原始 17 MiB、gzip 5.75 MiB、Brotli 6 级 5 MiB。启动耗时仅作同环境对比。复测时提供 `playwright-core`（版本见构建工作流）和 Chrome，执行 `node web/check-production.cjs web/build/dist/wasmJs/productionExecutable`；可用 `CHROME_BIN` 指定浏览器路径。
 
 浏览器自动尝试上次验证通过的 API 地址（首次使用默认地址），失败时才打开底部连接弹层。使用自定义密钥时，刷新后需要重新输入。关闭弹层后仍可进入仪表盘和设置。手机回环地址只适合同机访问；跨设备需按 [HTTP API 文档](../../docs/config/http-api.md) 配置监听与 Origin，并允许浏览器访问本地网络。密钥只保留在当前页面会话内，不写入 URL 或浏览器持久存储。
 

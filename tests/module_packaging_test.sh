@@ -17,7 +17,6 @@ SHARED_WORKFLOW="$ROOT/.github/workflows/build-module.yml"
 VERIFY_SCRIPT="$ROOT/tests/ci_verify.sh"
 DEVELOPER_VERIFY_SCRIPT="$ROOT/tests/verify.sh"
 PR_VERIFY_WORKFLOW="$ROOT/.github/workflows/verify.yml"
-DOCS_WORKFLOW="$ROOT/.github/workflows/docs.yml"
 
 assert_contains() {
   grep -Fq -- "$2" "$1" || {
@@ -118,11 +117,10 @@ assert_contains "$PR_VERIFY_WORKFLOW" 'src/netproxyd/android-platform'
 assert_contains "$SHARED_WORKFLOW" 'uses: ./.github/actions/build-web'
 assert_contains "$WEB_ACTION" "build-web: 'true'"
 assert_contains "$WEB_ACTION" 'src/manager/web/build/dist/wasmJs/productionExecutable web-panel'
-assert_contains "$CI_WORKFLOW" 'uses: ./.github/workflows/docs.yml'
-assert_contains "$DOCS_WORKFLOW" 'name: web-panel'
-assert_contains "$DOCS_WORKFLOW" 'if: ${{ !inputs.use-panel-artifact }}'
-assert_contains "$DOCS_WORKFLOW" 'stage-web-panel.sh web-panel docs/.vitepress/dist/panel'
-assert_not_contains "$DOCS_WORKFLOW" '^  push:'
+[ ! -e "$ROOT/.github/workflows/docs.yml" ]
+assert_not_contains "$CI_WORKFLOW" '(^  pages:|pages: write|deploy-pages|docs\.yml)'
+assert_not_contains "$PR_VERIFY_WORKFLOW" '(^  docs:|构建文档站)'
+assert_not_contains "$ROOT/.github/workflows/update-resources.yml" 'npm run build --prefix docs'
 assert_contains "$SHARED_WORKFLOW" 'name: android-platform-dex'
 assert_contains "$SHARED_WORKFLOW" 'name: module-content'
 assert_contains "$SHARED_WORKFLOW" 'name: module-package'

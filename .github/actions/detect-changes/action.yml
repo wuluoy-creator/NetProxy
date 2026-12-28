@@ -22,9 +22,6 @@ outputs:
   web:
     description: Web 生产构建输入是否改变
     value: ${{ steps.changes.outputs.web }}
-  docs:
-    description: '文档站是否受影响'
-    value: ${{ steps.changes.outputs.docs }}
 
 runs:
   using: composite

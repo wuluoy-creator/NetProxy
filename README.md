@@ -22,7 +22,6 @@
 <p align="center">
   <a href="https://github.com/NetProxy-Project/NetProxy/releases">下载安装包</a> ·
   <a href="https://www.netproxy.store/">使用文档</a> ·
-  <a href="https://netproxy.store/panel/">在线管理面板</a> ·
   <a href="https://github.com/NetProxy-Project/NetProxy/tree/main/src/manager">管理器源码</a> ·
   <a href="https://t.me/NetProxy_Magisk">Telegram</a>
 </p>
@@ -33,11 +32,11 @@
 
 ---
 
-NetProxy 是基于 sing-box 的 Android 透明代理模块。通过模块内置 WebUI 或 [在线 Web 面板](https://netproxy.store/panel/) 切换节点、设置分流、查看流量。
+NetProxy 是基于 sing-box 的 Android 透明代理模块。通过模块内置 WebUI 切换节点、设置分流、查看流量。
 
 ## 下载与安装
 
-从 [GitHub Releases](https://github.com/NetProxy-Project/NetProxy/releases/latest) 下载 `_android_arm64.zip`，使用 Magisk、KernelSU 或 APatch [安装模块](https://www.netproxy.store/guide/installation#android)。在模块入口打开内置 WebUI，或在手机浏览器访问 `http://127.0.0.1:9090/`。其他设备可以通过浏览器管理 Android 模块，不会接管该设备的流量。
+从 [GitHub Releases](https://github.com/NetProxy-Project/NetProxy/releases/latest) 下载 `_android_arm64.zip`，使用 Magisk、KernelSU 或 APatch [安装模块](https://www.netproxy.store/guide/installation#android)。在模块入口打开内置 WebUI，或在手机浏览器访问 `http://127.0.0.1:9090/`。第三方客户端仍可通过管理 API 连接。
 
 配置了 PostHog 的正式版和测试版会发送[设备与活跃统计](https://www.netproxy.store/privacy)，不提供运行时开关；未配置的构建不发送。升级前请查看[更新与备份](https://www.netproxy.store/guide/maintenance)。
 

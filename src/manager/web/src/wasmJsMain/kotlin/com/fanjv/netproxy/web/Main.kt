@@ -96,7 +96,7 @@ fun main() {
     }
 }
 
-// 随宿主打开时沿用实际监听端口；在线面板与模块 WebView 仍使用默认连接。
+// 由宿主提供页面时沿用实际端口；从模块 WebView 打开时使用默认连接。
 @JsFun("""() => location.protocol === 'http:' && ['127.0.0.1', '[::1]'].includes(location.hostname)
     && ['/', '/index.html'].includes(location.pathname) ? location.origin : null""")
 private external fun localPanelOrigin(): String?

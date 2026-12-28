@@ -20,7 +20,7 @@ usage() {
   quick    Go、Shell 契约与工作流脚本检查
   android  Android 平台单元测试与 DEX 构建
   web      Web 测试编译与生产构建（需要 Node.js 与 wasm-opt）
-  docs     文档内容检查、单测与构建
+  docs     文档内容、契约与单元测试
   full     执行全部范围
 
 EOF
@@ -48,11 +48,11 @@ run_web() {
 }
 
 run_docs() {
-  printf '%s\n' '==> 验证文档站'
+  printf '%s\n' '==> 检查文档内容与契约'
   (
     cd "$ROOT/docs"
     npm ci --no-audit --no-fund
-    npm run build
+    npm run check
   )
 }
 

@@ -343,14 +343,14 @@ Web 面板的界面和业务逻辑按 `core/`、`feature/`、`navigation/` 组�
 
 - CI 与 Release 并行构建 Go/Shell 模块内容、Android 框架 DEX 与 Web 面板。汇合任务只封装一个 Android arm64 模块 ZIP。
 - 分发构建只有在配置了有效的 PostHog 项目令牌和接入地址时才启用设备统计。两项都未配置时仍正常打包；配置不完整或无效时拒绝打包。
-- `verify.yml` 按变更范围运行核心与模块契约、DEX、Web 生产构建和文档检查。不读取发布或统计凭据，不上传发行产物。
+- `verify.yml` 按变更范围运行核心与模块契约、DEX 与模块 WebUI 生产构建。不读取发布或统计凭据，不上传发行产物。
 - CI 变更范围从同分支上次成功验证的提交计算，基线不可用时执行全部检查。仅改测试、周更工具或文档不发布开发包。Android 框架源码和 Web 源码按影响范围验证，Gradle 公用配置覆盖二者。
-- 模块构建和 PR 核心验证在一次 Go 全量测试中采集 HTTP 与 SSE 样本，并按 OpenAPI 校验；独立文档部署只运行契约所需的 Go 测试。
+- 模块构建和 PR 核心验证在一次 Go 全量测试中采集 HTTP 与 SSE 样本，并按 OpenAPI 校验。仓库保留文档源文件，不在 CI 构建或部署文档站。
 - 版本计数与更新日志所需的 checkout 保留完整提交历史；可使用 `blob:none` 或稀疏检出减少历史文件下载。
 - 正式版和 nightly 只核对一个 `_android_arm64.zip`。`update.json` 与兼容旧 Lite 的 `update-lite.json` 指向同一 ZIP；新模块使用 `update.json`。
 - 已有 nightly 预发布原地更新：先上传新模块 ZIP，再发布两份清单和更新说明，最后只清理过期模块 ZIP。既有桌面附件和正式发布不动。nightly 标签仅用作固定下载入口，实际源码以发布说明为准。
 - 模块及 `webroot/` 使用 ZIP 与 XZ 9，字典上限 64 MiB。唯一的根目录 `module.prop` 使用 Store 供 KernelSU 索引。汇合时追加 DEX 与 Web，不重新压缩核心。
-- Web 管理器统一构建自 `src/manager/web`。同次构建的模块 ZIP 和 Pages 共用 `web-panel` 产物。主分支按 Git 索引中的源码与构建输入精确缓存，排除只影响 DEX 的 Java 源码，纯文档变更或手动部署在未命中时重新构建。PR 和正式发布不复用面板产物缓存。分发前校验 Wasm、资源和许可证，不分发调试 sourcemap；KernelSU 入口为 `webroot/index.html`，文档站使用独立静态入口 `/panel/`，不加载 VitePress 布局或广告脚本。各入口均由浏览器直连设备 API，不增加代理后端，也不改模块鉴权配置。
+- 内置 WebUI 由 `src/manager/web` 构建，仅随模块 ZIP 分发，不部署独立远程面板。主分支按 Git 索引中的构建输入缓存 `web-panel`，排除 DEX 的 Java 源码；PR 和正式发布不复用此缓存。分发前校验 Wasm、资源和许可证，不分发调试 sourcemap。入口为 `webroot/index.html`，通过 REST API 与 SSE 连接宿主。
 - 主仓库发布前只在本地校验模块身份，不依赖 KernelSU 服务或令牌。`publish-kernelsu.yml` 通过 `workflow_run` 监听“发布（Release）”，仅在正式发布成功后自动分发。自动分发核对 tag 与发布提交；手动重试默认只验证。两者都下载已发布的模块 ZIP，不重新构建。分发失败独立通知，不改变主仓库发布结果。
 - KernelSU 仅从公开 `NetProxy-Project/NetProxy-KernelSU` 分发不可变正式版本。只同步 `module.yaml`、`.github/kernelsu/` 展示元数据和同一 ZIP（命名为 `netproxy-<构建号>-<版本>.zip`），不镜像源码、nightly 或历史版本。已发布版本只验证不可变状态和摘要，不覆盖、删除或移动 tag。`DIST_REPO_TOKEN` 仅授权分发仓库 Contents 读写，Administration 只读可选，不与主仓库的 `RESOURCE_UPDATE_TOKEN` 混用。
 - 正式发布使用锁定源码临时构建 Linux 核心运行 TargetCore 验证。Linux 契约测试专用宿主通过 `netproxy_host_test` 标签构建，两种临时产物均不上传或打包。

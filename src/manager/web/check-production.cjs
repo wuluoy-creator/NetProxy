@@ -7,12 +7,13 @@ const { gzipSync, brotliCompressSync, constants } = require('node:zlib')
 const { chromium } = require('playwright-core')
 
 const root = process.argv[2]
+const origin = 'http://127.0.0.1:19090'
 const files = readdirSync(root, { recursive: true, withFileTypes: true })
 const assets = new Map(files.filter(file => file.isFile()).map(file => {
   const name = join(file.parentPath, file.name)
-  return ['/panel/' + relative(root, name).replaceAll('\\', '/'), readFileSync(name)]
+  return ['/' + relative(root, name).replaceAll('\\', '/'), readFileSync(name)]
 }))
-const html = assets.get('/panel/index.html').toString()
+const html = assets.get('/index.html').toString()
 const scripts = [...assets.keys()].filter(path => path.endsWith('.js'))
 assert.equal(scripts.length, 1)
 const hash = createHash('sha256').update(assets.get(scripts[0])).digest('hex').slice(0, 20)
@@ -31,16 +32,14 @@ async function check() {
     page.setDefaultTimeout(15000)
     const errors = []
     const external = new Set()
-    const local = 'http://127.0.0.1:19090'
     page.on('pageerror', error => errors.push(error.message))
     await page.route('**/*', route => {
       const url = new URL(route.request().url())
-      const resource = url.origin === local ? '/panel' + url.pathname : url.pathname
-      const path = resource === '/panel/' ? '/panel/index.html' : resource
-      if (url.origin !== 'https://panel.test' && url.origin !== local) {
+      if (url.origin !== origin) {
         external.add(url.origin)
         return route.abort()
       }
+      const path = url.pathname === '/' ? '/index.html' : url.pathname
       if (!assets.has(path)) return route.abort()
       return route.fulfill({ body: assets.get(path), contentType: types[extname(path)] || 'application/octet-stream' })
     })
@@ -64,8 +63,9 @@ async function check() {
         return Promise.resolve(Response.json(path.endsWith('/info') ? reply('api.info', info) : reply('service.status', status)))
       }
     })
-    await page.goto('https://panel.test/panel/')
+    await page.goto(origin + '/')
     await page.getByRole('switch', { name: '服务状态' }).waitFor()
+    assert.equal(await page.evaluate(() => window.apiOrigin), origin, '本机面板应沿用实际 API 端口')
     await page.getByRole('menu').filter({ hasText: /出站模式\s+Rule/ }).first().waitFor()
     const ready = Math.round(await page.evaluate(() => performance.now()))
     const requests = await page.evaluate(() => performance.getEntriesByType('resource')
@@ -88,10 +88,6 @@ async function check() {
     console.log(summary)
     if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary + '\n')
     assert.ok(raw <= 17 * 1048576 && gzip <= 5.75 * 1048576 && br <= 5 * 1048576, '首屏资源超出预算')
-    await page.goto(local + '/')
-    await page.getByRole('switch', { name: '服务状态' }).waitFor()
-    assert.equal(await page.evaluate(() => window.apiOrigin), local, '本机面板应沿用实际 API 端口')
-    assert.deepEqual(errors, [])
   } finally {
     await browser.close()
   }

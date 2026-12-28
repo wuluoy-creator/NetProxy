@@ -1,6 +1,6 @@
 # Android 模块
 
-Root 框架负责运行模块。从 Root 管理器的 NetProxy 模块页打开 WebUI，或在手机浏览器访问 `http://127.0.0.1:9090/`。模块内置面板和 [在线面板](https://netproxy.store/panel/) 使用同一个管理接口。安装包与刷入方式见 [Android 安装](/guide/installation#android)。
+Root 框架负责运行模块。从 Root 管理器的 NetProxy 模块页打开 WebUI，或在手机浏览器访问 `http://127.0.0.1:9090/`。安装包与刷入方式见 [Android 安装](/guide/installation#android)。
 
 ## 快速启停
 

@@ -22,7 +22,6 @@
 <p align="center">
   <a href="https://github.com/NetProxy-Project/NetProxy/releases">Downloads</a> ·
   <a href="https://www.netproxy.store/">Documentation</a> ·
-  <a href="https://netproxy.store/panel/">Web Panel</a> ·
   <a href="src/manager/">Web Source</a> ·
   <a href="https://t.me/NetProxy_Magisk">Telegram</a>
 </p>
@@ -33,11 +32,11 @@
 
 ---
 
-NetProxy is a sing-box transparent proxy module for Android. Use its built-in Web UI or the [online Web panel](https://netproxy.store/panel/) to switch nodes, set routing rules, and monitor traffic.
+NetProxy is a sing-box transparent proxy module for Android. Use its built-in Web UI to switch nodes, set routing rules, and monitor traffic.
 
 ## Install
 
-Download the `_android_arm64.zip` module from [GitHub Releases](https://github.com/NetProxy-Project/NetProxy/releases/latest) and install it with Magisk, KernelSU, or APatch. Open the built-in Web UI or go to `http://127.0.0.1:9090/` on the device. Browser access from another device manages the Android module, not that device’s traffic.
+Download the `_android_arm64.zip` module from [GitHub Releases](https://github.com/NetProxy-Project/NetProxy/releases/latest) and install it with Magisk, KernelSU, or APatch. Open the built-in Web UI or go to `http://127.0.0.1:9090/` on the device. The Web UI is available on the device running the module.
 
 Stable and nightly builds configured with PostHog send [device and activity telemetry](https://www.netproxy.store/privacy) and have no runtime opt-out. Builds without a PostHog configuration send no telemetry. Read [Updates and backups](https://www.netproxy.store/guide/maintenance) before upgrading.
 

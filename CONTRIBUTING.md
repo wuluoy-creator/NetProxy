@@ -28,7 +28,7 @@ Android 本地打包前运行 `node .github/scripts/build-core.mjs android src/p
 sh tests/verify.sh quick    # Native、模块 Shell 契约与工作流脚本
 sh tests/verify.sh android  # Android 平台单元测试与 DEX 构建
 sh tests/verify.sh web      # Web 测试编译与生产构建
-sh tests/verify.sh docs     # 文档内容检查、单测与构建
+sh tests/verify.sh docs     # 文档内容、契约与单元测试（不构建站点）
 sh tests/verify.sh full     # 发布前全量验证
 ```
 
@@ -82,7 +82,7 @@ JavaScript 脚本必须配备 `*.test.mjs`，在 `npm run check` 中执行。
 
 ## 模块与 Web 面板
 
-CI 并行构建模块内容、Android 平台 DEX 与 [Web 面板](src/manager/README.md)。发布只打包一次，文档站 `/panel/` 复用同次构建的 Web 产物。Linux 上 Go 和 Shell 契约验证用临时程序，入口由 `netproxy_host_test` 标签启用，只能在隔离数据与状态目录下执行，不上传、不打包。
+CI 并行构建模块内容、Android 平台 DEX 与 [Web 面板](src/manager/README.md)。WebUI 只随模块 ZIP 分发；CI 不构建或部署文档站。Linux 上 Go 和 Shell 契约验证用临时程序，入口由 `netproxy_host_test` 标签启用，只能在隔离数据与状态目录下执行，不上传、不打包。
 
 ## 设备统计与面板
 

@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { checksForEvent, checksForRange, classifyChanges, lastVerifiedCommit } from './ci-changes.mjs'
 
-const allChecks = { module: true, core: true, platform: true, web: true, docs: true }
-const noChecks = { module: false, core: false, platform: false, web: false, docs: false }
+const allChecks = { module: true, core: true, platform: true, web: true }
+const noChecks = { module: false, core: false, platform: false, web: false }
 
 for (const [enabled, paths] of [
   ['module web', ['src/manager/web/build.gradle.kts', 'src/manager/shared/src/wasmJsMain/Input.kt',
@@ -18,8 +18,7 @@ for (const [enabled, paths] of [
   ['module core', ['src/packaging/android/customize.sh']],
   ['core', ['tests/ci_verify.sh', 'module.yaml', '.github/kernelsu/README.md', '.github/kernelsu/icon.png',
     '.github/scripts/render-update-report.mjs', '.github/workflows/update-resources.yml', '.github/scripts/update-resources.test.mjs']],
-  ['docs', ['docs/index.md', '.github/workflows/docs.yml']],
-  ['', ['.github/ISSUE_TEMPLATE/bug_report.yml', 'README.md']],
+  ['', ['.github/ISSUE_TEMPLATE/bug_report.yml', 'README.md', 'docs/index.md']],
 ]) {
   test('变更分类：' + (enabled || '无需构建'), () => {
     for (const path of paths) {
@@ -37,13 +36,11 @@ test('统一验证入口与范围规则修改必须执行全部检查', () => {
 })
 
 test('文档与 Issue 模板不触发模块打包', () => {
-  assert.deepEqual(classifyChanges(['docs/index.md', 'README.md']), {
-    ...noChecks, docs: true,
-  })
+  assert.deepEqual(classifyChanges(['docs/index.md', 'README.md']), noChecks)
   assert.deepEqual(classifyChanges(['.github/ISSUE_TEMPLATE/bug_report.yml']), noChecks)
   assert.deepEqual(classifyChanges([]), noChecks)
   assert.deepEqual(classifyChanges(['src/manager/old name.kt', 'src/manager/新文件.kt']), {
-    module: true, core: false, platform: false, web: true, docs: false,
+    module: true, core: false, platform: false, web: true,
   })
 })
 
@@ -72,7 +69,7 @@ test('查询同分支上次成功的 push，跳过失败或取消的运行', () 
     assert.equal(command, 'git')
     assert.deepEqual(args, ['diff', '--name-only', '--no-renames', '-z', sha, 'b'.repeat(40), '--'])
     return 'src/packaging/android/customize.sh\0src/manager/新 文件.kt\0'
-  }), { ...allChecks, platform: false, docs: false })
+  }), { ...allChecks, platform: false })
 })
 
 test('PR 以基准与头提交准确判断验证范围', () => {
@@ -82,7 +79,7 @@ test('PR 以基准与头提交准确判断验证范围', () => {
     assert.equal(command, 'git')
     assert.deepEqual(args, ['diff', '--name-only', '--no-renames', '-z', base, head, '--'])
     return 'docs/guide/quick-start.md\0'
-  }), { ...noChecks, docs: true })
+  }), noChecks)
 })
 
 test('查询失败或范围不可得时保守执行全部检查', () => {
@@ -93,8 +90,8 @@ test('查询失败或范围不可得时保守执行全部检查', () => {
   assert.deepEqual(checksForRange('invalid', 'a'.repeat(40)), allChecks)
 })
 
-test('API 契约变化验证 Go 与文档，无需重新打包', () => {
-  for (const path of ['docs/public/openapi.json', 'docs/scripts/check-api.mjs']) {
-    assert.deepEqual(classifyChanges([path]), { ...noChecks, core: true, docs: true })
+test('API 契约或其检查依赖变化只触发核心验证', () => {
+  for (const path of ['docs/public/openapi.json', 'docs/scripts/check-api.mjs', 'docs/package.json', 'docs/package-lock.json']) {
+    assert.deepEqual(classifyChanges([path]), { ...noChecks, core: true })
   }
 })
