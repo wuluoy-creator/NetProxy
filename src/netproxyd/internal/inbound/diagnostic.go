@@ -23,6 +23,7 @@ type ProbeOptions struct {
 	Interface       string
 	CgroupPath      string
 	FakeIPICMP      bool
+	ProcessTracking bool
 }
 
 // ResolveProbeOptions 根据当前 eBPF 配置解析能力检查范围与数据平面。
@@ -82,6 +83,9 @@ func (o ProbeOptions) Args() []string {
 		if o.LocalDataPlane == "cgroup" && o.CgroupPath != "" {
 			args = append(args, "--cgroup-path", o.CgroupPath)
 		}
+		if o.ProcessTracking {
+			args = append(args, "--process-tracking")
+		}
 	}
 	if o.CoreMode == "all" || o.CoreMode == "shared" {
 		args = append(args, "--shared-data-plane", o.SharedDataPlane)
@@ -104,12 +108,8 @@ func (o ProbeOptions) Args() []string {
 }
 
 // RunProbe 调用 sing-box 内置的 eBPF 内核能力检查。
-func RunProbe(ctx context.Context, singBoxPath string, config option.EBPFInboundOptions, requestedMode string) (string, error) {
+func RunProbe(ctx context.Context, singBoxPath string, options ProbeOptions) (string, error) {
 	if err := ctx.Err(); err != nil {
-		return "", err
-	}
-	options, err := ResolveProbeOptions(config, requestedMode)
-	if err != nil {
 		return "", err
 	}
 	if strings.TrimSpace(singBoxPath) == "" {

@@ -84,3 +84,5 @@ Android 本机支持 `include_uid`、`exclude_uid`、UID range、`include_androi
 ## 能力探测
 
 在入站设置中运行 eBPF 诊断，第三方客户端可调用 `POST /api/v1/diagnostics/ebpf`。诊断检查配置对应的内核能力，不代表已经挂载或接管流量。实际结果以启动日志与[请求记录](/guide/activity)为准。
+
+诊断范围包含本机路径、且主配置显式开启 `route.find_process` 时，会额外检查 eBPF 进程追踪能力。扩展预检失败时，会跳过这项可选优化复测基础能力；如果基础预检通过，设备仍可在用户态查找进程。原始输出保留用于最终判断的那份核心报告。仅检查共享网络时不检测这项能力。

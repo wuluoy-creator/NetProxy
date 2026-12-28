@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -42,6 +43,11 @@ func main() {
 			if err := os.WriteFile(path, []byte(strings.Join(os.Args[1:], "\n")), 0o600); err != nil {
 				panic(err)
 			}
+		}
+		if report := os.Getenv("NETPROXY_TEST_TRACKING_FAILURE"); report != "" && slices.Contains(os.Args[1:], "--process-tracking") {
+			fmt.Print(report)
+			fmt.Fprintln(os.Stderr, "capability probe failed")
+			os.Exit(1)
 		}
 		output := os.Getenv("NETPROXY_TEST_PROBE_REPORT")
 		if output == "" {

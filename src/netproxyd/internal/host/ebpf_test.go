@@ -8,11 +8,13 @@ import (
 	"os/exec"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/NetProxy-Project/NetProxy/src/netproxyd/internal/inbound"
+	"github.com/NetProxy-Project/NetProxy/src/netproxyd/internal/paths"
 	"github.com/NetProxy-Project/NetProxy/src/netproxyd/internal/service"
 )
 
@@ -110,6 +112,59 @@ func TestProbeEBPFReport(t *testing.T) {
 			}
 		})
 	}
+	t.Run("process-tracking", func(t *testing.T) {
+		options := ebpfProbeFixture(t)
+		options.SingBoxPath = binary
+		const enabled = `{"route":{"find_process":true}}`
+		for _, test := range []struct {
+			name, mode, main, reportFields string
+			want                           bool
+		}{
+			{"local", "configured", enabled, `"mode":"local","local_data_plane":"socket_assign"`, true},
+			{"all", "all", enabled, `"mode":"all","local_data_plane":"socket_assign","shared_data_plane":"socket_assign"`, true},
+			{"shared", "shared", enabled, `"mode":"shared","shared_data_plane":"socket_assign"`, false},
+			{"disabled", "configured", `{"route":{"find_process":false}}`, `"mode":"local","local_data_plane":"socket_assign"`, false},
+			{"invalid-main", "configured", `{"route":{"find_process":true},`, `"mode":"local","local_data_plane":"socket_assign"`, false},
+		} {
+			t.Run(test.name, func(t *testing.T) {
+				log := filepath.Join(t.TempDir(), "probe-args")
+				t.Setenv("NETPROXY_TEST_COMMAND_LOG", log)
+				t.Setenv("NETPROXY_TEST_PROBE_REPORT", `{`+test.reportFields+`,"preflight":true,"result":"preflight_passed"}`)
+				targetCoreWrite(t, paths.SingBoxConfig(options.SingBoxDir), []byte(test.main))
+				if _, err := ProbeEBPF(t.Context(), options, test.mode, false); err != nil {
+					t.Fatal(err)
+				}
+				args, err := os.ReadFile(log)
+				if err != nil || slices.Contains(strings.Split(string(args), "\n"), "--process-tracking") != test.want {
+					t.Fatalf("--process-tracking 期望 %t：%s %v", test.want, args, err)
+				}
+			})
+		}
+	})
+	t.Run("process-tracking-fallback", func(t *testing.T) {
+		options := ebpfProbeFixture(t)
+		options.SingBoxPath = binary
+		targetCoreWrite(t, paths.SingBoxConfig(options.SingBoxDir), []byte(`{"route":{"find_process":true}}`))
+		const base = `{"mode":"local","local_data_plane":"socket_assign","preflight":true,"exact_object_load":true,`
+		const passed = base + `"result":"preflight_passed"}`
+		const unsupported = base + `"findings":[{"status":"FAIL","importance":"required","feature":"TC"}],"summary":{"fail":1,"required_failures":1,"required_issues":1},"result":"unsupported"}`
+		t.Setenv("NETPROXY_TEST_TRACKING_FAILURE", base+`"findings":[{"status":"FAIL","importance":"required","feature":"selected process-tracking eBPF objects"}],"summary":{"fail":1,"required_failures":1,"required_issues":1},"result":"unsupported"}`)
+		t.Setenv("NETPROXY_TEST_PROBE_REPORT", passed)
+		data, err := ProbeEBPF(t.Context(), options, "configured", false)
+		if err != nil || !strings.Contains(data["content"].(string), "包含 eBPF 进程追踪的扩展预检未通过") {
+			t.Fatalf("可选检查失败阻断预检或缺少提示：%#v %v", data, err)
+		}
+		data, err = ProbeEBPF(t.Context(), options, "configured", true)
+		if err != nil || data["content"] != passed {
+			t.Fatalf("未保留最终核心报告的原始输出：%#v %v", data, err)
+		}
+		t.Setenv("NETPROXY_TEST_PROBE_REPORT", unsupported)
+		data, err = ProbeEBPF(t.Context(), options, "configured", true)
+		structured, ok := errors.AsType[*service.Error](err)
+		if !ok || data != nil || structured.Code != "ebpf.unsupported" || structured.Data.(map[string]any)["content"] != unsupported {
+			t.Fatalf("基础能力错误被可选检查掩盖：%#v %v", data, err)
+		}
+	})
 	t.Run("cancel-during-probe", func(t *testing.T) {
 		t.Setenv("NETPROXY_TEST_COMMAND_MODE", "")
 		started := filepath.Join(t.TempDir(), "started")
