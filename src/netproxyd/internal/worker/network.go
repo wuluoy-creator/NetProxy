@@ -167,6 +167,10 @@ func runNetworkWatcher(ctx context.Context, options Options, logger *log.Logger)
 		case result := <-results:
 			running = false
 			evaluationCancel = nil
+			if result.evaluateErr != nil {
+				// 模式可能已经改变但收尾失败，回到上次成功的网络也必须重新应用。
+				haveEvaluatedState = false
+			}
 			if errors.Is(result.readErr, context.Canceled) || errors.Is(result.evaluateErr, context.Canceled) {
 				if pending {
 					startEvaluation()

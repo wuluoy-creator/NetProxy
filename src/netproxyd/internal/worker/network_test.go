@@ -280,6 +280,59 @@ func TestNetworkWatcherQueuesLatestWithoutCancellingApply(t *testing.T) {
 	<-done
 }
 
+func TestNetworkWatcherReappliesPreviousNetworkAfterFailedSwitch(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	states := make(chan NetworkState, 1)
+	events := make(chan struct{}, 1)
+	modes := make(chan string, 1)
+	done := make(chan struct{})
+	wifi := NetworkState{NetworkType: "wifi", SSID: "fixture", ActiveInterface: "wlan0"}
+	states <- wifi
+	go func() {
+		defer close(done)
+		runNetworkWatcher(ctx, Options{
+			NetworkDebounceInterval: time.Millisecond,
+			NetworkEventSource:      channelNetworkEventSource(events),
+			NetworkStateReader: func(ctx context.Context) (NetworkState, error) {
+				select {
+				case state := <-states:
+					return state, nil
+				case <-ctx.Done():
+					return NetworkState{}, ctx.Err()
+				}
+			},
+			NetworkEvaluate: func(_ context.Context, network, _ string) error {
+				if network == "not_wifi" {
+					// 实际模式已改变，但关闭旧连接失败。
+					modes <- "Direct"
+					return errors.New("关闭旧连接失败")
+				}
+				modes <- "Rule"
+				return nil
+			},
+		}, log.New(io.Discard, "", 0))
+	}()
+	t.Cleanup(func() { cancel(); <-done })
+	expectMode := func(want string) {
+		t.Helper()
+		select {
+		case got := <-modes:
+			if got != want {
+				t.Fatalf("实际模式 %s，预期 %s", got, want)
+			}
+		case <-time.After(2 * time.Second):
+			t.Fatalf("网络变化后未重新应用 %s 模式", want)
+		}
+	}
+	expectMode("Rule")
+	states <- NetworkState{NetworkType: "not_wifi", ActiveInterface: "rmnet0"}
+	events <- struct{}{}
+	expectMode("Direct")
+	states <- wifi
+	events <- struct{}{}
+	expectMode("Rule")
+}
+
 func TestNetworkWatcherSkipsEvaluationWhenStateReadFails(t *testing.T) {
 	evaluated := make(chan struct{}, 1)
 	ctx, cancel := context.WithCancel(context.Background())
