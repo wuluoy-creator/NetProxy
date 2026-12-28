@@ -39,7 +39,7 @@ NetProxy 是基于 sing-box 的 Android 透明代理模块。通过模块内置 
 
 从 [GitHub Releases](https://github.com/NetProxy-Project/NetProxy/releases/latest) 下载 `_android_arm64.zip`，使用 Magisk、KernelSU 或 APatch [安装模块](https://www.netproxy.store/guide/installation#android)。在模块入口打开内置 WebUI，或在手机浏览器访问 `http://127.0.0.1:9090/`。其他设备可以通过浏览器管理 Android 模块，不会接管该设备的流量。
 
-官方正式版和测试版均启用[设备与活跃统计](https://www.netproxy.store/privacy)，不提供关闭开关。升级前请查看[更新与备份](https://www.netproxy.store/guide/maintenance)。
+配置了 PostHog 的正式版和测试版会发送[设备与活跃统计](https://www.netproxy.store/privacy)，不提供运行时开关；未配置的构建不发送。升级前请查看[更新与备份](https://www.netproxy.store/guide/maintenance)。
 
 ## 第一次使用
 

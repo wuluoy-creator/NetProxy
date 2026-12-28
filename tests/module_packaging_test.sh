@@ -59,7 +59,7 @@ assert_not_contains "$PR_VERIFY_WORKFLOW" 'TG_BOT_TOKEN'
 assert_contains "$VERIFY_SCRIPT" '-ldflags="-s -w -buildid='
 assert_contains "$VERIFY_SCRIPT" 'telemetry-flags.mjs'
 assert_contains "$VERIFY_SCRIPT" 'main.build='
-assert_contains "$BUILD_ACTION" "NETPROXY_TELEMETRY_REQUIRED: '1'"
+assert_contains "$BUILD_ACTION" "NETPROXY_TELEMETRY_BUILD: '1'"
 assert_contains "$BUILD_ACTION" 'POSTHOG_PROJECT_TOKEN: ${{ inputs.posthog-project-token }}'
 assert_contains "$BUILD_ACTION" 'POSTHOG_HOST: ${{ inputs.posthog-host }}'
 assert_contains "$SHARED_WORKFLOW" 'posthog-project-token: ${{ vars.POSTHOG_PROJECT_TOKEN }}'

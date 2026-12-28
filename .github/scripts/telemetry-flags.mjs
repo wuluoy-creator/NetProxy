@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 
-const { NETPROXY_TELEMETRY_REQUIRED, POSTHOG_PROJECT_TOKEN: token, POSTHOG_HOST: host, GITHUB_REF } = process.env
-if (NETPROXY_TELEMETRY_REQUIRED === '1') {
+const { NETPROXY_TELEMETRY_BUILD, POSTHOG_PROJECT_TOKEN: token, POSTHOG_HOST: host, GITHUB_REF } = process.env
+if (NETPROXY_TELEMETRY_BUILD === '1' && (token || host)) {
   const { singBox } = JSON.parse(readFileSync(new URL('../resources.json', import.meta.url)))
   if (!/^phc_[A-Za-z0-9_]{1,252}$/.test(token) ||
       !['https://us.i.posthog.com', 'https://eu.i.posthog.com'].includes(host) ||

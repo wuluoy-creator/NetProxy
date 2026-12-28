@@ -8,9 +8,15 @@ function run(script, env = {}) {
     { encoding: 'utf8', env: { ...process.env, ...env }, stdio: 'pipe' })
 }
 
-test('三端仅在分发构建注入已校验的项目参数', () => {
-  const env = { NETPROXY_TELEMETRY_REQUIRED: '1', POSTHOG_PROJECT_TOKEN: 'phc_fixture', POSTHOG_HOST: 'https://us.i.posthog.com' }
-  assert.equal(run('flags', { ...env, NETPROXY_TELEMETRY_REQUIRED: '0' }), '')
+test('分发构建未配置 PostHog 时不注入统计参数', () => {
+  assert.equal(run('flags', {
+    NETPROXY_TELEMETRY_BUILD: '1', POSTHOG_PROJECT_TOKEN: '', POSTHOG_HOST: '',
+  }), '')
+})
+
+test('仅在分发构建注入完整且有效的项目参数', () => {
+  const env = { NETPROXY_TELEMETRY_BUILD: '1', POSTHOG_PROJECT_TOKEN: 'phc_fixture', POSTHOG_HOST: 'https://us.i.posthog.com' }
+  assert.equal(run('flags', { ...env, NETPROXY_TELEMETRY_BUILD: '0' }), '')
   for (const [ref, channel] of [['refs/heads/main', 'nightly'], ['refs/tags/v9.0.0', 'release']]) {
     const flags = run('flags', { ...env, GITHUB_REF: ref })
     for (const value of ['Channel=' + channel, 'ProjectToken=phc_fixture', 'IngestionHost=' + env.POSTHOG_HOST, 'CoreVersion=v']) {
@@ -18,9 +24,11 @@ test('三端仅在分发构建注入已校验的项目参数', () => {
     }
   }
   for (const token of ['', 'phx_personal', 'phc_', 'phc_bad -X main.version=x']) {
-    assert.throws(() => run('flags', { ...env, POSTHOG_PROJECT_TOKEN: token }))
+    assert.throws(() => run('flags', { ...env, POSTHOG_PROJECT_TOKEN: token }), /请检查 PostHog 项目接入参数/)
   }
-  assert.throws(() => run('flags', { ...env, POSTHOG_HOST: 'http://localhost' }))
+  for (const host of ['', 'http://localhost']) {
+    assert.throws(() => run('flags', { ...env, POSTHOG_HOST: host }), /请检查 PostHog 项目接入参数/)
+  }
 })
 
 test('统计模板仅输出聚合查询，桌面与移动布局均不重叠', () => {

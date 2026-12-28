@@ -39,7 +39,7 @@ NetProxy is a sing-box transparent proxy module for Android. Use its built-in We
 
 Download the `_android_arm64.zip` module from [GitHub Releases](https://github.com/NetProxy-Project/NetProxy/releases/latest) and install it with Magisk, KernelSU, or APatch. Open the built-in Web UI or go to `http://127.0.0.1:9090/` on the device. Browser access from another device manages the Android module, not that device’s traffic.
 
-Official stable and nightly builds include [device and activity telemetry](https://www.netproxy.store/privacy) with no opt-out. Read [Updates and backups](https://www.netproxy.store/guide/maintenance) before upgrading.
+Stable and nightly builds configured with PostHog send [device and activity telemetry](https://www.netproxy.store/privacy) and have no runtime opt-out. Builds without a PostHog configuration send no telemetry. Read [Updates and backups](https://www.netproxy.store/guide/maintenance) before upgrading.
 
 ## First connection
 

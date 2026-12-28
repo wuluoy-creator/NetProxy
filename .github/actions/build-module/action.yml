@@ -77,7 +77,7 @@ runs:
       shell: bash
       env:
         NETPROXY_CI_BUILD_DIR: ${{ runner.temp }}/netproxy-build
-        NETPROXY_TELEMETRY_REQUIRED: '1'
+        NETPROXY_TELEMETRY_BUILD: '1'
         POSTHOG_PROJECT_TOKEN: ${{ inputs.posthog-project-token }}
         POSTHOG_HOST: ${{ inputs.posthog-host }}
       run: |

@@ -2,7 +2,7 @@
 
 从 [GitHub Releases](https://github.com/NetProxy-Project/NetProxy/releases/latest) 下载文件名以 `_android_arm64.zip` 结尾的模块包，不要下载源码压缩包。模块内置 Web 面板，不附带管理器 APK。
 
-正式版和测试版均向 PostHog 发送设备活跃、功能设置和内核稳定性统计。统计使用可跨重装关联的假名标识，不提供关闭开关。详见[隐私政策](/privacy#设备与活跃统计)。
+配置了 PostHog 的正式版和测试版会发送设备活跃、功能设置和内核稳定性统计，使用可跨重装关联的假名标识，不提供运行时开关。未配置 PostHog 的构建不发送这些数据。详见[隐私政策](/privacy#设备与活跃统计)。
 
 ::: warning 已经安装过？
 同一目录布局的 V9 更新会保留已有数据。**从 V8 升级必须先备份，再全新安装。** 具体步骤见[更新、备份与重置](/guide/maintenance)。

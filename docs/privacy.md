@@ -19,7 +19,7 @@ Root 管理器、代理服务、DNS 服务、GitHub 及你选择的分享应用�
 
 ## 设备与活跃统计
 
-**Android 模块的官方发布包及 nightly 默认开启设备统计，不提供关闭开关。** 只有 `netproxyd` 的 Worker 向 PostHog 发送事件；Web 面板不独立上报。
+**配置了 PostHog 的 Android 正式版和测试版会发送设备统计，且不提供运行时开关。** 未配置 PostHog 的构建不发送设备统计。只有 `netproxyd` 的 Worker 向 PostHog 发送事件；Web 面板不独立上报。
 
 | 系统 | 仅在本机读取的原始值 | 随事件发送的系统分类 |
 | --- | --- | --- |

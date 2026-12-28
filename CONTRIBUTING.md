@@ -86,7 +86,7 @@ CI 并行构建模块内容、Android 平台 DEX 与 [Web 面板](src/manager/RE
 
 ## 设备统计与面板
 
-官方构建通过 `.github/scripts/telemetry-flags.mjs` 统一注入项目写入令牌、采集地址、分发渠道与内置 sing-box 版本。只使用仓库变量 `POSTHOG_PROJECT_TOKEN` 和 `POSTHOG_HOST`，不使用个人管理密钥。普通本地构建和 PR 不接收正式参数。测试只使用本机模拟服务和匿名样本。
+分发构建通过 `.github/scripts/telemetry-flags.mjs` 读取 Actions 仓库变量 `POSTHOG_PROJECT_TOKEN` 和 `POSTHOG_HOST`，校验后注入项目写入令牌、采集地址、分发渠道和内置 sing-box 版本。两项都未设置时正常打包，不启用设备统计；只设置一项或参数无效时构建失败。不使用个人管理密钥，普通本地构建和 PR 不注入统计参数。测试只使用本机模拟服务和匿名样本。
 
 运行 `node .github/scripts/telemetry-dashboard.mjs` 输出 PostHog 的 `create_from_template_json` 请求体，不执行网络操作。维护者可在授权后向项目的 `POST /api/projects/{project_id}/dashboards/create_from_template_json/` 提交一次，创建新的非公开仪表盘，不覆盖旧版。导入模板编辑器时仅取其中的 `template` 对象。
 
