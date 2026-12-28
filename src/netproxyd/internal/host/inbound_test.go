@@ -474,6 +474,50 @@ func TestInboundUnselectedSaveDoesNotReload(t *testing.T) {
 	}
 }
 
+func TestEBPFBypassPortChangesReloadOnlyWhenEffective(t *testing.T) {
+	options, original, runtimeContent, _ := inboundApplyFixture(t, "ebpf", true)
+	const ebpf = `{"type":"ebpf","tag":"netproxy-in","local":{"enabled":true,%s},"shared":{"enabled":true,"interface":"wlan2",%s}}`
+	object, err := configObject(original)
+	if err != nil {
+		t.Fatal(err)
+	}
+	object["ebpf"] = jsontext.Value(fmt.Sprintf(ebpf,
+		`"bypass_port":443,"bypass_port_range":"8000:8082"`,
+		`"bypass_port_range":["53:53","65533:65535"]`))
+	content, err := json.Marshal(object, json.Deterministic(true))
+	if err != nil {
+		t.Fatal(err)
+	}
+	targetCoreWrite(t, options.InboundConfig, content)
+
+	reloads := 0
+	configReload = func(context.Context, Options) error { reloads++; return nil }
+	local := `"bypass_port":[8082,443,8050,443,8081],"bypass_port_range":["8050:8080","8000:8060"]`
+	shared := `"bypass_port":[65535,53,65535],"bypass_port_range":"65533:65534"`
+	apply := func(local, shared string, wantReloads int) {
+		t.Helper()
+		source := writeSectionSource(t, `{"ebpf":`+fmt.Sprintf(ebpf, local, shared)+`}`)
+		if _, err := ApplyConfig(t.Context(), options, "inbound/ebpf", source, false, ""); err != nil || reloads != wantReloads {
+			t.Fatalf("重载次数 %d，期望 %d：%v", reloads, wantReloads, err)
+		}
+	}
+	apply(local, shared, 0)
+	saved, err := inbound.Load(options.InboundConfig)
+	if err != nil {
+		t.Fatal(err)
+	}
+	native, err := saved.EBPFOptions()
+	if err != nil || !slices.Equal(native.Local.BypassPort, []uint16{8082, 443, 8050, 443, 8081}) ||
+		!slices.Equal(native.Shared.BypassPortRange, []string{"65533:65534"}) {
+		t.Fatalf("等价编辑未按原样保存：%s %v", saved.EBPF, err)
+	}
+	assertRuntimeContent(t, options, runtimeContent)
+	local = strings.Replace(local, "8050,443", "8050,444", 1)
+	apply(local, shared, 1)
+	apply(local, strings.Replace(shared, "65533:65534", "65532:65534", 1), 2)
+	assertInboundJournalAbsent(t, options)
+}
+
 func TestInboundBackendSwitchRunningAndStopped(t *testing.T) {
 	for _, oldBackend := range []string{"ebpf", "tun"} {
 		newBackend := "tun"

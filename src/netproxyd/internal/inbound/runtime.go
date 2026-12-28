@@ -271,6 +271,8 @@ func (c Config) EffectiveContent() ([]byte, error) {
 		}
 		native, err = normalizeEBPF(native)
 		if err == nil {
+			native.Local.BypassPort, native.Local.BypassPortRange = canonicalBypassPorts(native.Local.BypassPort, native.Local.BypassPortRange)
+			native.Shared.BypassPort, native.Shared.BypassPortRange = canonicalBypassPorts(native.Shared.BypassPort, native.Shared.BypassPortRange)
 			content, err = marshalNative(ebpfInbound{Type: "ebpf", Tag: Tag, EBPFInboundOptions: native})
 		}
 	case "tun":
