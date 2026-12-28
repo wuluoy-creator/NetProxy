@@ -210,11 +210,11 @@ func applyConfigLocked(ctx context.Context, options Options, target, destination
 		}
 	}
 	if inboundTarget {
-		previous, previousErr := inbound.ParseFor(current, options.Platform)
+		previous, previousErr := inbound.Parse(current)
 		if previousErr != nil && section != "" {
 			return "", previousErr
 		}
-		next, parseErr := inbound.ParseFor(content, options.Platform)
+		next, parseErr := inbound.Parse(content)
 		if parseErr != nil {
 			return "", parseErr
 		}

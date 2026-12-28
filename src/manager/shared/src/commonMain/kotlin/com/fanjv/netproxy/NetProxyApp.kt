@@ -28,7 +28,6 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.fanjv.netproxy.core.api.ApiConnection
-import com.fanjv.netproxy.core.config.ReleaseInstaller
 import com.fanjv.netproxy.core.di.NetProxyViewModelFactory
 import com.fanjv.netproxy.core.module.HostAccessViewModel
 import com.fanjv.netproxy.core.ui.component.AppSnackbarHost
@@ -41,7 +40,6 @@ import com.fanjv.netproxy.core.ui.component.LocalPrimaryTitleAlpha
 import com.fanjv.netproxy.core.ui.component.ManagerPageFrame
 import com.fanjv.netproxy.core.ui.component.ManagerReadablePane
 import com.fanjv.netproxy.core.ui.component.ManagerWindowLayout
-import com.fanjv.netproxy.core.ui.component.WindowChrome
 import com.fanjv.netproxy.core.ui.component.ApiConnectionDialog
 import com.fanjv.netproxy.core.ui.component.HostPage
 import com.fanjv.netproxy.core.ui.component.managerWindow
@@ -97,21 +95,6 @@ import top.yukonga.miuix.kmp.theme.ThemeColorSpec
 import top.yukonga.miuix.kmp.theme.ThemePaletteStyle
 
 @Composable
-fun HostAccessViewModel.RefreshOnResume(keepActiveInBackground: Boolean = false) {
-    if (keepActiveInBackground) {
-        LifecycleStartEffect(this) {
-            refresh()
-            onStopOrDispose { }
-        }
-    } else {
-        LifecycleResumeEffect(this) {
-            refresh()
-            onPauseOrDispose { }
-        }
-    }
-}
-
-@Composable
 fun NetProxyApp(
     models: NetProxyViewModelFactory,
     access: HostAccessViewModel,
@@ -123,9 +106,6 @@ fun NetProxyApp(
     reportActions: @Composable ((String, Boolean) -> Unit) -> LogReportActions,
     textStyles: TextStyles = MiuixTheme.textStyles,
     remote: Boolean = false,
-    keepActiveInBackground: Boolean = false,
-    installer: ReleaseInstaller? = null,
-    windowChrome: @Composable () -> WindowChrome? = { null },
 ) {
     val theme by appearance.state.collectAsStateWithLifecycle()
     val system = LocalDensity.current
@@ -153,7 +133,6 @@ fun NetProxyApp(
             colorSpec = ThemeColorSpec.entries.firstOrNull { it.name == theme.colorSpec } ?: AppThemeDefaults.colorSpec,
             textStyles = textStyles,
         ) {
-            val chrome = windowChrome()
             val capabilities = availability?.capabilities
             val navigator = rememberNavigator(Route.Main)
             val backdrop = rememberBlurBackdrop()
@@ -169,7 +148,7 @@ fun NetProxyApp(
                     models.saveFailures.collect { snackbar.notifyUser("$failed: ${it.noticeMessage()}", isError = true) }
                 }
                 Scaffold(snackbarHost = { AppSnackbarHost(snackbar) }) {
-                    ManagerWindowLayout(pages, pager, navigator, availability != null, chrome = chrome) { titleAlpha ->
+                    ManagerWindowLayout(pages, pager, navigator, availability != null) { titleAlpha ->
                         NavDisplay(
                             modifier = Modifier.fillMaxSize().then(if (backdrop == null) Modifier else Modifier.layerBackdrop(backdrop)),
                             backStack = navigator.backStack,
@@ -178,7 +157,7 @@ fun NetProxyApp(
                             entry<Route.Main> {
                                 CompositionLocalProvider(LocalPrimaryTitleAlpha provides titleAlpha) {
                                     ManagerPageFrame(primary = true) {
-                                        ManagerHome(models, nodes, pages, pager, preferences, filePicker, remote, keepActiveInBackground, openConnection)
+                                        ManagerHome(models, nodes, pages, pager, preferences, filePicker, remote, openConnection)
                                     }
                                 }
                             }
@@ -234,7 +213,7 @@ fun NetProxyApp(
                                         LaunchedEffect(reconnect, availability) {
                                             if (!reconnect) address = readConnection().address
                                         }
-                                        ModuleSettingsScreen(viewModel { models.settings() }, back, preferences, installer,
+                                        ModuleSettingsScreen(viewModel { models.settings() }, back, preferences,
                                             address, readConnection, access::disconnect, reconnect = {
                                                 access.reconnect(it)
                                                 address = it.address
@@ -264,7 +243,7 @@ fun NetProxyApp(
                             entry<Route.Apps> {
                                 HostPage(Res.string.proxy_apps, openConnection, back) {
                                     AppsScreen(onBack = back, viewModel = viewModel(key = "apps-$capabilities") {
-                                        models.apps(capabilities?.processProxy == true)
+                                        models.apps()
                                     })
                                 }
                             }
@@ -335,20 +314,19 @@ private fun ManagerHome(
     preferences: ManagerPreferences,
     filePicker: @Composable (CatalogNodesViewModel) -> (String) -> Unit,
     remote: Boolean,
-    keepActiveInBackground: Boolean,
     onReconnect: () -> Unit,
 ) {
     val availability = LocalHostAvailability.current
     val dashboard = viewModel { models.dashboard() }
     LaunchedEffect(dashboard, availability) { dashboard.setAvailability(availability) }
-    ManagerVisibilityEffect(dashboard, remote || keepActiveInBackground, dashboard::setVisible)
+    ManagerVisibilityEffect(dashboard, remote, dashboard::setVisible)
     if (availability == null) {
         ContentStatus(PaddingValues(), text = "", loading = true)
         return
     }
     val policy = if (AppDestination.Nodes in pages) {
         val model = viewModel { models.policy() }
-        ManagerVisibilityEffect(model, remote || keepActiveInBackground, model::setVisible)
+        ManagerVisibilityEffect(model, remote, model::setVisible)
         model
     } else null
 

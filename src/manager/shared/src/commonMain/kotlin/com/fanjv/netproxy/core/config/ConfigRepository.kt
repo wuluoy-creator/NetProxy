@@ -20,13 +20,7 @@ data class OfficialRelease(
 ) {
     val tag get() = version.removePrefix("Module ")
     val displayVersion get() = if (channel == UpdateChannel.Nightly) "$tag (#$build)" else tag
-    val downloadTag get() = if (channel == UpdateChannel.Nightly) "nightly" else tag
 }
-
-class ReleaseInstaller(
-    val platform: String,
-    val install: suspend (OfficialRelease, (Int) -> Unit) -> Unit,
-)
 
 /** 模块与 sing-box 配置的事务读取、校验和写入入口。 */
 class ConfigRepository(

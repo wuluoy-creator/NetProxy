@@ -720,11 +720,11 @@
     <string name="module_open_release">Abra a página oficial de versões para transferir a atualização para o seu dispositivo.</string>
     <string name="module_available">Atualização disponível: %1$s</string>
     <string name="module_checking">A procurar atualizações…</string>
-    <string name="module_install_desktop">Após a verificação, o instalador do sistema será aberto e o gestor será fechado. A atualização interrompe o proxy por breves instantes.</string>
-    <string name="module_install_android">Transfira e verifique o ZIP do módulo e abra o gestor de root para confirmar a instalação.</string>
-    <string name="module_saved">ZIP guardado em Transferências. Se o gestor de root não abrir, instale o módulo manualmente.</string>
+
+
+
     <string name="module_update_failed">Não foi possível transferir, verificar ou abrir o pacote. Tente novamente ou utilize a página de versões.</string>
-    <string name="module_installer_failed">O pacote foi verificado, mas não foi possível iniciar o instalador do sistema. Transfira o pacote da página de versões e instale-o manualmente.</string>
+
     <string name="module_current">Não há atualizações disponíveis neste canal</string>
     <string name="module_reset">Reposição</string>
     <string name="module_clear_all">Limpar todos os dados</string>

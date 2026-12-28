@@ -43,7 +43,7 @@ func (c *eventStateCache) read(path string, read func(string) (host.ServiceState
 		return c.state, nil
 	}
 	c.info = nil
-	// Windows 的 Stat 延迟读取文件 ID，必须在读内容前固定身份，不能留到后置比较。
+	// 读取前固定文件身份，避免把轮换后的内容与旧快照关联。
 	if !os.SameFile(before, before) {
 		return host.ServiceState{}, errors.New("无法确认服务状态文件身份")
 	}

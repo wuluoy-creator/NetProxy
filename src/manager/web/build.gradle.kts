@@ -56,7 +56,7 @@ compose.resources {
     generateResClass = always
 }
 
-val editorLicense = project(":android").layout.projectDirectory.file("src/main/assets/licenses/Scripta-LICENSE.txt")
+val editorLicense = layout.projectDirectory.file("licenses/Scripta-LICENSE.txt")
 val clientVersion = rootProject.extra["netproxyClientVersion"].toString()
 tasks.named<ProcessResources>("wasmJsProcessResources") {
     from(rootProject.files("../../LICENSE", "../../NOTICE", editorLicense)) {

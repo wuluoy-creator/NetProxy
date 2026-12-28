@@ -1,13 +1,10 @@
-// Top-level build file where you can add configuration options common to all sub-projects/modules.
 plugins {
-    alias(libs.plugins.android.application) apply false
+    // Android 平台辅助程序从 AGP 的类路径加载 D8，不构建 APK。
     alias(libs.plugins.android.kmp.library) apply false
     alias(libs.plugins.compose.multiplatform) apply false
     alias(libs.plugins.kotlin.multiplatform) apply false
     alias(libs.plugins.kotlin.compose) apply false
     alias(libs.plugins.kotlin.serialization) apply false
-    alias(libs.plugins.kotlin.parcelize) apply false
 }
 
-extra["netproxyClientVersion"] = providers.gradleProperty("netproxyManagerVersion").orNull
-    ?: providers.fileContents(layout.projectDirectory.file("../../VERSION")).asText.get().trim()
+extra["netproxyClientVersion"] = providers.fileContents(layout.projectDirectory.file("../../VERSION")).asText.get().trim()

@@ -11,15 +11,6 @@ import (
 	"github.com/NetProxy-Project/NetProxy/src/netproxyd/internal/platform"
 )
 
-// 桌面首次安装由服务账户初始化数据，安装程序只检查已有目录。
-func checkExistingHome(layout paths.Layout) error {
-	exists, err := configschema.CheckExisting(layout)
-	if err != nil || !exists {
-		return err
-	}
-	return checkInstallFiles(layout.Home)
-}
-
 // Android 首装在模块暂存区生成默认数据，校验通过后才允许宿主激活。
 func stageInstallHome(layout paths.Layout) error {
 	candidate, err := buildInstallHome(layout, platform.Android, layout.InstallRoot)

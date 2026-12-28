@@ -39,7 +39,6 @@ jobs:
       module: ${{ steps.detect.outputs.module }}
       core: ${{ steps.detect.outputs.core }}
       pages: ${{ steps.detect.outputs.docs == 'true' || steps.detect.outputs.web == 'true' }}
-      android: ${{ steps.detect.outputs.android }}
     steps:
       - name: 拉取代码
         uses: actions/checkout@v7
@@ -69,17 +68,10 @@ jobs:
           verify-only: 'true'
 
   build:
-    name: 并行构建模块与管理器
+    name: 并行构建模块、DEX 与 Web 面板
     needs: changes
     if: github.ref == 'refs/heads/main' && needs.changes.outputs.module == 'true'
     uses: ./.github/workflows/build-module.yml
-    secrets:
-      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-    with:
-      verify-android: ${{ needs.changes.outputs.android == 'true' }}
 
   pages:
     needs: [changes, build]
@@ -117,11 +109,10 @@ jobs:
           sparse-checkout: .github/scripts
           persist-credentials: false
 
-      - name: 下载本次构建的全部安装包
+      - name: 下载本次构建的模块 ZIP
         uses: actions/download-artifact@v8
         with:
-          pattern: '{module,windows,linux}-package'
-          merge-multiple: true
+          name: module-package
 
       - name: 发布 Pre-release 到 GitHub Release
         id: nightly
@@ -133,7 +124,7 @@ jobs:
           notes_file="$RUNNER_TEMP/nightly-notes.md"
 
           {
-            echo "Android 请下载模块 ZIP，Windows x64 请下载 MSI，Linux x64 请下载 DEB 或 RPM。带 _lite 后缀的包不附带原生管理器，两个版本均内置本机 Web 面板。GitHub 自动生成的 Source code 压缩包不对应本次构建。"
+            echo "请下载 Android 模块 ZIP。模块内置 Web 面板，不附带 APK。GitHub 自动生成的 Source code 压缩包不对应本次构建。"
             echo
             echo "版本: \`${VERSION}\` (build ${COMMIT_COUNT})"
             echo "构建时间: $(TZ='Asia/Shanghai' date +'%Y-%m-%d %H:%M:%S')"

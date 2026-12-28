@@ -74,7 +74,6 @@ import com.fanjv.netproxy.shared.resources.*
 import com.fanjv.netproxy.core.ui.component.BackIconButton
 import com.fanjv.netproxy.core.ui.component.BlurredBar
 import com.fanjv.netproxy.core.ui.component.ManagerMenu
-import com.fanjv.netproxy.core.ui.component.windowControls
 import top.yukonga.miuix.kmp.glass.GlassSearchOverlay
 import top.yukonga.miuix.kmp.glass.GlassSearchOverlayDefaults
 import top.yukonga.miuix.kmp.glass.glassSearchBarTransition
@@ -199,7 +198,7 @@ fun AppsScreen(
             )
         }
         items(entries, key = AppInfoModel::id, contentType = { "app_item" }) { app ->
-            AppItem(app, viewModel.desktop || apps.appShowPackageName, app.id in apps.proxiedApps, enabled = apps.appProxyEnabled) {
+            AppItem(app, apps.appShowPackageName, app.id in apps.proxiedApps, enabled = apps.appProxyEnabled) {
                 if (search && apps.appSelectedFirst) searchListState.requestScrollToItem(
                     searchListState.firstVisibleItemIndex, searchListState.firstVisibleItemScrollOffset)
                 viewModel.toggle(app.id)
@@ -253,17 +252,17 @@ fun AppsScreen(
                     onClick = { viewModel.setProxySettings(apps.appProxyEnabled, "blacklist") }),
                 DropdownItem(text = stringResource(Res.string.app_proxy_mode_whitelist), enabled = ready, selected = ready && apps.appProxyMode == "whitelist",
                     onClick = { viewModel.setProxySettings(apps.appProxyEnabled, "whitelist") }),
-                if (viewModel.desktop) null else DropdownItem(text = stringResource(Res.string.show_system_apps), selected = apps.showSystemApps,
+                DropdownItem(text = stringResource(Res.string.show_system_apps), selected = apps.showSystemApps,
                     onClick = { viewModel.setShowSystemApps(!apps.showSystemApps) }),
                 DropdownItem(text = stringResource(Res.string.app_selected_first), selected = apps.appSelectedFirst,
                     onClick = { viewModel.setSelectedFirst(!apps.appSelectedFirst) }),
                 DropdownItem(text = stringResource(Res.string.app_reverse_sort), selected = apps.appReverseSort,
                     onClick = { viewModel.setReverseSort(!apps.appReverseSort) }),
-                if (viewModel.desktop) null else DropdownItem(text = stringResource(Res.string.app_show_package_name), selected = apps.appShowPackageName,
+                DropdownItem(text = stringResource(Res.string.app_show_package_name), selected = apps.appShowPackageName,
                     onClick = { viewModel.setShowPackageName(!apps.appShowPackageName) }),
             )),
             DropdownItem(text = stringResource(Res.string.apps_actions), children = listOfNotNull(
-                if (viewModel.desktop) null else DropdownItem(text = stringResource(Res.string.apps_smart), onClick = {
+                DropdownItem(text = stringResource(Res.string.apps_smart), onClick = {
                     when {
                         !ready || !apps.hasLoadedApps || apps.isFilteringApps -> notify(Res.string.apps_not_ready)
                         apps.allApps.isEmpty() -> notify(Res.string.no_apps_found)
@@ -352,7 +351,7 @@ fun AppsScreen(
                 onDismissRequest = { searching = false },
                 scrollMaterialThreshold = GlassSearchOverlayDefaults.VerticalPadding + searchResultTopPadding,
                 label = stringResource(Res.string.search),
-                horizontalInsetsModifier = Modifier.windowControls(searching).windowInsetsPadding(
+                horizontalInsetsModifier = Modifier.windowInsetsPadding(
                     WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)),
                 searchIcon = MiuixIcons.Symbol.Search.toImageVector(),
                 closeIcon = MiuixIcons.Symbol.Close1.toImageVector(),

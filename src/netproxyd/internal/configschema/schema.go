@@ -29,7 +29,7 @@ func Initialize(layout paths.Layout) error {
 	return provider.WriteAtomic(layout.ConfigSchema(), content, 0o600)
 }
 
-// CheckExisting 允许桌面安装器在首次安装时选择保留，不提前创建用户文件。
+// CheckExisting 检查已存在的配置版本，不提前创建用户文件。
 func CheckExisting(layout paths.Layout) (bool, error) {
 	for _, dir := range []string{layout.Config(), layout.Data()} {
 		if _, err := os.Lstat(dir); err == nil {

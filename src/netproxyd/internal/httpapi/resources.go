@@ -11,7 +11,6 @@ import (
 
 	"github.com/NetProxy-Project/NetProxy/src/netproxyd/internal/contract"
 	"github.com/NetProxy-Project/NetProxy/src/netproxyd/internal/host"
-	"github.com/NetProxy-Project/NetProxy/src/netproxyd/internal/platform"
 	"github.com/NetProxy-Project/NetProxy/src/netproxyd/internal/worker"
 )
 
@@ -64,12 +63,8 @@ func (s *Server) registerResources() {
 	s.route("PUT /api/v1/configs/{target}", resourceWriteTimeout, true, s.saveConfig)
 	s.route(validateRoute, resourceReadTimeout, true, s.validateConfig)
 	s.route("GET /api/v1/network/wifi", resourceReadTimeout, false, s.listWiFi)
-	if s.options.Platform == platform.Android {
-		s.route("GET /api/v1/app-policy", resourceReadTimeout, false, s.readAppPolicy)
-	}
-	if s.options.Platform != platform.Windows {
-		s.route("POST /api/v1/diagnostics/ebpf", resourceWriteTimeout, true, s.probeEBPF)
-	}
+	s.route("GET /api/v1/app-policy", resourceReadTimeout, false, s.readAppPolicy)
+	s.route("POST /api/v1/diagnostics/ebpf", resourceWriteTimeout, true, s.probeEBPF)
 	s.route("GET /api/v1/logs", resourceReadTimeout, false, s.readLogs)
 	s.route("DELETE /api/v1/logs", resourceReadTimeout, false, s.clearLogs)
 }

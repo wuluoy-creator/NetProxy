@@ -36,7 +36,7 @@ func appResourceRequest(s *Server, method, path, body string) *httptest.Response
 	return w
 }
 
-func TestAndroidAppsPreparePrivateCacheAndRemainCancellable(t *testing.T) {
+func TestPublicAndroidAppsPreparePrivateCacheAndRemainCancellable(t *testing.T) {
 	s := resourceFixture(t)
 	calls := 0
 	s.platform = platformFunc(func(ctx context.Context, request androidplatform.Request) (jsontext.Value, error) {
@@ -56,7 +56,7 @@ func TestAndroidAppsPreparePrivateCacheAndRemainCancellable(t *testing.T) {
 	for range cap(s.writeSlots) {
 		s.writeSlots <- struct{}{}
 	}
-	w := appResourceRequest(s, http.MethodGet, "/api/v1/apps", "")
+	w, _ := resourceRequest(t, s, http.MethodGet, "/api/v1/apps", "")
 	if w.Code != 200 || !strings.Contains(w.Body.String(), `"users"`) || !strings.Contains(w.Body.String(), `"Work"`) {
 		t.Fatal(w.Code, w.Body.String())
 	}

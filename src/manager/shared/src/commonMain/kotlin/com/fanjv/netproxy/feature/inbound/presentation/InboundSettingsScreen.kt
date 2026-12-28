@@ -188,7 +188,7 @@ fun InboundSettingsScreen(
                                 onSelectedIndexChange = { viewModel.setRootPolicy(policies[it]) }
                             )
                         },
-                        if (capabilities?.appProxy != true && capabilities?.processProxy != true) null else CardItem("apps") {
+                        if (capabilities?.appProxy != true) null else CardItem("apps") {
                             ArrowPreference(
                                 title = stringResource(Res.string.proxy_apps),
                                 enabled = enabled,
@@ -209,7 +209,7 @@ fun InboundSettingsScreen(
                     if (!tunOnly && state.backend == "ebpf") {
                         ebpfForm(state.native, enabled, applyingField, viewModel, ::openField)
                     } else {
-                        tunForm(state.native, enabled, applyingField, capabilities?.tunFields, viewModel, ::openField)
+                        tunForm(state.native, enabled, applyingField, viewModel, ::openField)
                     }
                     if (state.choicesError) item("choices_error") {
                         StatusCard(stringResource(Res.string.inbound_choices_failed), Modifier.padding(top = 12.dp),
@@ -352,10 +352,9 @@ private fun LazyListScope.ebpfForm(
 }
 
 private fun LazyListScope.tunForm(
-    native: JsonObject, enabled: Boolean, applyingField: String?, fields: Set<String>?,
+    native: JsonObject, enabled: Boolean, applyingField: String?,
     vm: InboundViewModel, edit: (FieldEdit) -> Unit
 ) {
-    fun supported(item: CardItem) = fields == null || (if (item.key == "ipv6") "address" else item.key) in fields
     groupedCardSection("tun", { stringResource(Res.string.tun_settings) }, listOf(
         CardItem("dns_mode") {
             NativeDropdown(Res.string.tun_dns, native.tunDnsMode(),
@@ -381,7 +380,7 @@ private fun LazyListScope.tunForm(
                 checked = native.flagAt("strict_route"), enabled = enabled,
                 onCheckedChange = { vm.setField("strict_route", JsonPrimitive(it)) })
         }
-    ).filter(::supported).withProgress(applyingField))
+    ).withProgress(applyingField))
     groupedCardSection("tun_advanced", { stringResource(Res.string.inbound_advanced) }, listOf(
         textItem("address", Res.string.tun_address, native, enabled, InputKind.Cidr, edit),
         textItem("interface_name", Res.string.tun_interface_name, native, enabled, InputKind.Text, edit),
@@ -390,7 +389,7 @@ private fun LazyListScope.tunForm(
         textItem("route_address", Res.string.tun_route_address, native, enabled, InputKind.Cidr, edit),
         textItem("route_address_set", Res.string.tun_route_rule_sets, native, enabled, InputKind.RuleSet, edit),
         filterItem("include_mac_address", "exclude_mac_address", Res.string.tun_mac, native, enabled, InputKind.Mac, edit)
-    ).filter(::supported).withProgress(applyingField))
+    ).withProgress(applyingField))
 }
 
 private fun List<CardItem>.withProgress(applyingField: String?) = map { preference ->

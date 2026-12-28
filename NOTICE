@@ -17,7 +17,7 @@ Third-party components and adapted code include:
   Upstream base: e9c3da3d8ff077a286568f5faba926a15c525370
   NetProxy snapshot: f16f424603cdba0233d2e04a80e483fcc0f7568b
   Selected upstream changes: b4797810, f3f00add.
-  License: src/manager/android/src/main/assets/licenses/Scripta-LICENSE.txt
+  License: src/manager/web/licenses/Scripta-LICENSE.txt
   Copyright its contributors, licensed under the Apache License 2.0.
 
 - Miuix

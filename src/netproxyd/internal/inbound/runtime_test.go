@@ -9,12 +9,10 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
-	"runtime"
 	"slices"
 	"strings"
 	"testing"
 
-	"github.com/NetProxy-Project/NetProxy/src/netproxyd/internal/platform"
 	"github.com/sagernet/sing-tun"
 	"github.com/sagernet/sing/common/ranges"
 )
@@ -81,7 +79,7 @@ func TestDNSBypassDoesNotChangeSavedPreferences(t *testing.T) {
 			t.Fatal(err)
 		}
 		content, _ := json.Marshal(built.Runtime)
-		state, err := RuntimeDNSState(content, platform.Android)
+		state, err := RuntimeDNSState(content)
 		wanted, _ := effective.DNSState()
 		if err != nil || state != wanted {
 			t.Fatalf("%s: %s %s %v", backend, state, wanted, err)
@@ -101,7 +99,7 @@ func TestDNSBypassDoesNotChangeSavedPreferences(t *testing.T) {
 		}
 	}
 	for _, bad := range []string{`{}`, `{"inbounds":[]}`, `{"inbounds":[{},{}]}`, `{"inbounds":[{"type":"other"}]}`} {
-		if _, err := RuntimeDNSState([]byte(bad), platform.Android); err == nil {
+		if _, err := RuntimeDNSState([]byte(bad)); err == nil {
 			t.Fatalf("接受了无效运行时: %s", bad)
 		}
 	}
@@ -542,11 +540,9 @@ func TestWriteAtomicPreservesPreviousOnFailure(t *testing.T) {
 	if err := json.Unmarshal(before, &output); err != nil || len(output.Inbounds) != 1 {
 		t.Fatal(err)
 	}
-	if runtime.GOOS != "windows" {
-		info, _ := os.Stat(path)
-		if info.Mode().Perm() != 0o600 {
-			t.Fatal(info.Mode())
-		}
+	info, _ := os.Stat(path)
+	if info.Mode().Perm() != 0o600 {
+		t.Fatal(info.Mode())
 	}
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()

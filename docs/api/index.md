@@ -6,7 +6,7 @@
 
 ## 首次连接
 
-三端默认使用 `http://127.0.0.1:9090` 和公开密钥 `NETPROXY`。仅显式设置空密钥时可省略 Authorization。`allow_origins` 省略、为空数组或包含 `*` 均允许任意来源。即使只监听本机，能访问此接口的网页也可能管理代理，建议更换密钥并限制来源。详见[连接与安全](/config/http-api)。
+模块默认使用 `http://127.0.0.1:9090` 和公开密钥 `NETPROXY`。仅显式设置空密钥时可省略 Authorization。`allow_origins` 省略、为空数组或包含 `*` 均允许任意来源。即使只监听本机，能访问此接口的网页也可能管理代理，建议更换密钥并限制来源。详见[连接与安全](/config/http-api)。
 
 在可信终端把密钥放入环境变量 `NETPROXY_TOKEN`，不要写进命令历史、查询参数、前端构建产物或公开日志。
 
@@ -30,11 +30,11 @@ curl "$NETPROXY_API/info" -H "Authorization: Bearer $NETPROXY_TOKEN"
 
 先读取 `GET /api/v1/info` 返回的 `capabilities` 对象，按 `inbound_backends`、`app_proxy`、`process_proxy`、`auto_start`、`network_matching`、`tun_auto_redirect` 展示功能。
 
-Linux 支持 TUN 和 eBPF，Windows 只支持 TUN。三端均可通过 `GET /api/v1/network/wifi` 读取已保存的名称。Linux 只返回 NetworkManager 中可见的 SSID，无可用配置时返回空数组。Android 的 `app_proxy` 使用 UID；桌面端的 `process_proxy` 使用可执行文件名。两者共用配置分区 `inbound/app`，桌面名单在生成运行时配置时投影到路由，不改动主配置。
+宿主固定为 `android`，提供 TUN 和 eBPF；`process_proxy` 为 `false`，保留该字段以维持 `schema=1`。`GET /api/v1/network/wifi` 返回 Android 已保存的 Wi-Fi 名称。
 
-配置表单和 JSON 补全应以 `capabilities.tun_fields` 为准。Windows 和 Linux 返回受管 TUN 的字段白名单；Android 省略此字段，使用内核原生字段。该限制不影响主配置的其他入站。网卡候选项来自同一响应的 `data.interfaces`，由 Android 和 Linux 宿主提供，不读取浏览器或管理器所在设备的网卡。
+受管 TUN 使用内核原生字段。网卡候选来自 `data.interfaces`，不读取打开面板的设备。
 
-三端使用 `GET /api/v1/apps` 读取 `data.users[].apps[]`，每项包含匹配标识 `identifier`、显示名 `label` 和 `icon_key`。Android 按用户分组，应用代理按 `用户 ID:包名` 保存，支持 `?smart=true`；桌面只返回一个没有用户 ID 的分组，直接用进程名，不加前缀。图标键非空时按需请求 `GET /api/v1/apps/icons/{key}`（同样需要鉴权），返回 PNG；无图标或返回 404 时使用占位图，不能因此隐藏应用。
+`GET /api/v1/apps` 按 Android 用户列出 `data.users[].apps[]`，每项包含 `identifier`、`label` 和 `icon_key`。应用代理按 `用户 ID:包名` 保存，支持 `?smart=true`。图标键非空时按需请求需鉴权的 `GET /api/v1/apps/icons/{key}`，返回 PNG；缺少图标时显示占位图。
 
 `GET /api/v1/info` 的 `data.core` 来自宿主的 `sing-box version`，包含内核版本 `version`、目标架构 `arch` 和编译标签数组 `tags`。每个宿主实例只读取一次，读取失败时省略，不影响连接。
 

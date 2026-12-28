@@ -12,7 +12,6 @@ import (
 	"strings"
 
 	"github.com/NetProxy-Project/NetProxy/src/netproxyd/internal/paths"
-	"github.com/NetProxy-Project/NetProxy/src/netproxyd/internal/platform"
 )
 
 // ConfigDocument 是配置工作台可见的文件摘要。
@@ -52,11 +51,6 @@ func ListConfigs(options Options) ([]ConfigDocument, error) {
 	result := make([]ConfigDocument, 0)
 	result = append(result, ConfigDocument{ID: "inbound", Filename: "inbound.json", Category: "inbound", Editable: true})
 	sections := []string{"backend", "root_policy", "app", "ebpf", "tun"}
-	if options.Platform == platform.Linux {
-		sections = []string{"backend", "app", "ebpf", "tun"}
-	} else if options.Platform == platform.Windows {
-		sections = []string{"app", "tun"}
-	}
 	for _, section := range sections {
 		result = append(result, ConfigDocument{ID: "inbound/" + section, Filename: section, Category: "inbound", Editable: true, Section: section})
 	}
@@ -170,16 +164,6 @@ func sectionContent(object map[string]jsontext.Value, section string) ([]byte, e
 
 // ResolveConfig 将客户端配置 ID 安全解析为模块内文件。
 func ResolveConfig(options Options, target string) (string, error) {
-	if options.Platform.Desktop() {
-		switch target {
-		case "inbound/backend", "inbound/ebpf":
-			if options.Platform == platform.Windows {
-				return "", errors.New("Windows 仅支持 TUN")
-			}
-		case "inbound/root_policy":
-			return "", errors.New("桌面端不支持此配置分区")
-		}
-	}
 	switch target {
 	case "netproxy", "netproxy/api", "netproxy/wifi", "netproxy/auto_start", "netproxy/traffic_statistics", "netproxy/last_tailscale_control_url":
 		return options.HostConfig, nil

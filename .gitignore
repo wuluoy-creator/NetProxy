@@ -15,18 +15,11 @@ CLAUDE.local.md
 src/packaging/android/bin/netproxyd
 src/packaging/android/bin/sing-box
 
-# CI 打包时临时生成的含管理器发行资产
-src/packaging/android/NetProxy.apk
-
-# 管理器与 Android 平台桥接的本地配置和构建产物
+# Web 面板与 Android 平台桥接的本地配置和构建产物
 /src/**/.gradle/
 /src/**/.kotlin/
 /src/**/build/
-/src/manager/android/release/
 /src/**/local.properties
-/src/manager/captures/
-/src/manager/.externalNativeBuild/
-/src/manager/.cxx/
 /src/**/*.jks
 /src/**/*.keystore
 /src/**/keystore.properties

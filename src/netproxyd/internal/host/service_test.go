@@ -34,7 +34,7 @@ func TestServiceStartFailureReportsCheckError(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// 使用不存在的核心路径，跨 Windows 与 Android 主机稳定模拟启动检查失败。
+	// 使用不存在的核心路径，稳定模拟启动检查失败。
 	options.SingBoxPath = filepath.Join(root, "missing-sing-box")
 	_, err := Check(context.Background(), options)
 	if err == nil || !strings.Contains(err.Error(), "sing-box 配置检查失败") {

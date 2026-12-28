@@ -8,14 +8,12 @@ runs:
       if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
       shell: bash
       run: |
-        # 只排除已知的非 Web 源码集，保留 Gradle 配置、共享资源和 Android 下的许可。
+        # DEX 只通过 Gradle 配置影响 Web 的构建，不包含其 Java 源码。
         set -euo pipefail
         git ls-files --stage -z -- src/manager src/netproxyd/android-platform VERSION \
           LICENSE NOTICE .gitattributes .github/actions/build-web .github/actions/build-manager \
           .github/scripts/stage-web-panel.sh \
-          ':(exclude)src/manager/shared/src/'{androidMain,androidHostTest,desktopMain,desktopTest,jvmCommonMain,commonTest} \
-          ':(exclude)src/manager/android/src/'{main/java,main/res,main/AndroidManifest.xml,test,androidTest} \
-          ':(exclude)src/manager/desktop/src' ':(exclude)src/netproxyd/android-platform/src' \
+          ':(exclude)src/netproxyd/android-platform/src' \
           | sha256sum | cut -d' ' -f1 | sed 's/^/key=/' >> "$GITHUB_OUTPUT"
 
     - name: 恢复已验证面板
@@ -47,7 +45,6 @@ runs:
       if: steps.cache.outputs.cache-hit != 'true'
       uses: ./.github/actions/build-manager
       with:
-        verify: 'false'
         build-web: 'true'
 
     - name: 校验并准备分发目录

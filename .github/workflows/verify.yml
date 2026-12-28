@@ -32,12 +32,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     outputs:
-      windows: ${{ steps.detect.outputs.windows }}
-      linux: ${{ steps.detect.outputs.linux }}
       core: ${{ steps.detect.outputs.core }}
-      android: ${{ steps.detect.outputs.android }}
-      # Linux 打包已在同一任务内构建面板并执行浏览器验证。
-      web: ${{ steps.detect.outputs.web == 'true' && steps.detect.outputs.linux != 'true' }}
+      platform: ${{ steps.detect.outputs.platform }}
+      web: ${{ steps.detect.outputs.web }}
       docs: ${{ steps.detect.outputs.docs }}
     steps:
       - name: 拉取代码
@@ -83,10 +80,10 @@ jobs:
           module-dir: ${{ runner.temp }}/module-fixture
           dry-run: true
 
-  android:
-    name: 验证 Android 管理器
+  platform:
+    name: 验证 Android 平台 DEX
     needs: changes
-    if: needs.changes.outputs.android == 'true'
+    if: needs.changes.outputs.platform == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -97,15 +94,12 @@ jobs:
           sparse-checkout: |
             src/manager
             src/netproxyd/android-platform
-            src/defaults/config/singbox
             .github/actions/build-manager
 
-      - name: 执行 Android 单测、Lint 与 Debug 构建
+      - name: 执行 Android 平台测试并构建 DEX
         uses: ./.github/actions/build-manager
         with:
-          build-manager: 'false'
-          verify: 'true'
-          assemble-debug: 'true'
+          build-platform: 'true'
 
   web:
     name: 验证 Web 生产构建
@@ -123,16 +117,6 @@ jobs:
             .github/actions
             .github/scripts
       - uses: ./.github/actions/build-web
-
-  linux:
-    needs: changes
-    if: needs.changes.outputs.linux == 'true'
-    uses: ./.github/workflows/build-linux.yml
-
-  windows:
-    needs: changes
-    if: needs.changes.outputs.windows == 'true'
-    uses: ./.github/workflows/build-windows.yml
 
   docs:
     name: 验证文档站
@@ -161,7 +145,7 @@ jobs:
 
   summary:
     name: 汇总验证结果
-    needs: [changes, core, android, web, windows, linux, docs]
+    needs: [changes, core, platform, web, docs]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

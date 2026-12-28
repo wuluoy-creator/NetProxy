@@ -1,58 +1,8 @@
-# NetProxy Manager
+# NetProxy Web
 
-[NetProxy](../../README.md) 的 Android、Windows、Linux 和 Web 客户端共用 Kotlin 与 Compose 代码。管理器通过 [REST API 和 SSE](../../docs/api/index.md) 连接 [netproxyd](../netproxyd/README.md)，不直接启动 sing-box 或修改后台数据文件。
+[NetProxy](../../README.md) 的 Web 面板通过 [REST API 和 SSE](../../docs/api/index.md) 管理 Android 模块。共享界面和业务位于 `shared/`，Wasm 浏览器入口位于 `web/`，内部约束见 [架构说明](ARCHITECTURE.md)。
 
-- 使用与下载：[安装说明](../../docs/guide/installation.md) · [管理器与 Web 面板](../../docs/guide/manager.md)
-- 构建与调试：[桌面端](desktop/README.md) · [代码分层](ARCHITECTURE.md) · [参与贡献](../../CONTRIBUTING.md)
-
-## 项目结构
-
-```text
-src/manager/
-├── android/               # Android 应用
-├── shared/                # 各平台共用的 Kotlin 与 Compose 实现
-├── desktop/               # Windows 与 Linux 桌面入口
-├── web/                   # 浏览器入口、资源与静态产物
-├── gradle/                # 依赖版本与 Gradle Wrapper
-├── ARCHITECTURE.md        # 多端管理器分层与边界
-└── settings.gradle.kts
-```
-
-`src/netproxyd/android-platform/` 是模块运行时使用的 DEX 源码，复用本工程的 Gradle 工具链，不打入管理器 APK。
-
-应用代码按功能域组织：
-
-```text
-shared/src/commonMain/kotlin/com/fanjv/netproxy/
-├── NetProxyApp.kt        # 共享主题、连接、导航与页面装配
-├── core/                 # HTTP、配置、依赖、编辑引擎和共享组件
-├── feature/              # 按功能域组织的页面、ViewModel 与仓库
-└── navigation/           # Miuix Nav 路由与主导航状态
-```
-
-主要数据流：
-
-```text
-Compose UI -> ViewModel -> Repository -> NetProxyApiClient -> HTTP
-```
-
-## Android 与共享代码构建
-
-准备 Android SDK 37.2（Build Tools 37.0.0）和 JDK 25，然后从仓库根目录执行：
-
-```bash
-cd src/manager
-./gradlew :android:testDebugUnitTest :shared:testAndroidHostTest :web:compileKotlinWasmJs :android:lintDebug :android:assembleDebug :android-platform:assembleDex
-```
-
-Windows PowerShell：
-
-```powershell
-cd src/manager
-.\gradlew.bat :android:testDebugUnitTest :shared:testAndroidHostTest :web:compileKotlinWasmJs :android:lintDebug :android:assembleDebug :android-platform:assembleDex
-```
-
-调试 APK 位于 `android/build/outputs/apk/debug/`。本地 Release APK 未签名；模块包中的管理器由 CI 使用 GitHub Secrets 中的固定密钥签名。密钥库以 Base64 放入 `ANDROID_KEYSTORE_BASE64`，密码和别名分别放入 `ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_PASSWORD`、`ANDROID_KEY_ALIAS`，不得写入源码或本地构建配置后提交。
+使用 JDK 25 和 Gradle Wrapper。Android 辅助程序位于 `../netproxyd/android-platform/`，用 Android SDK 37.2 执行 `./gradlew :android-platform:assembleDex`，产物随模块分发。Web 构建不依赖 APK 或 Android SDK。
 
 ## Web 管理器
 
@@ -76,7 +26,7 @@ Web 预览的内置字体为 [Noto Sans SC](https://github.com/google/fonts/tree
 
 ## 第三方源码
 
-`core/editor` 由 [Scripta](https://github.com/YuKongA/scripta) 改编，作为共享编辑器维护。来源见 [NOTICE](../../NOTICE)，[Apache-2.0 许可证](android/src/main/assets/licenses/Scripta-LICENSE.txt) 随 APK 与 Web 产物分发。
+`core/editor` 由 [Scripta](https://github.com/YuKongA/scripta) 改编，作为共享编辑器维护。来源见 [NOTICE](../../NOTICE)，[Apache-2.0 许可证](web/licenses/Scripta-LICENSE.txt) 随 Web 产物分发。
 
 ## 参与贡献
 

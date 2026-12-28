@@ -1,10 +1,10 @@
 # eBPF 原生参数
 
-适用于 Android 和 Linux（实验性），Windows 只支持 [TUN](/config/tun)。在 **设置 → 入站设置** 切换到 eBPF 前，先确认设备支持所选数据路径。
+在 **设置 → 入站设置** 切换到 eBPF 前，先确认设备支持所选数据路径。
 
 ## 默认参数
 
-以下是 `config/singbox/inbound.json` 中的 Android 分区。Linux 不预填 `shared.interface`。默认只有本机路径启用，共享网络需另行开启。
+以下是 `config/singbox/inbound.json` 中的 Android 分区。默认只有本机路径启用，共享网络需另行开启。
 
 ```json
 {

@@ -7,7 +7,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"reflect"
-	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -87,9 +86,6 @@ func TestModuleConfigProtectsAPISecret(t *testing.T) {
 	}
 	if _, err := LoadModule(path); err != nil {
 		t.Fatal(err)
-	}
-	if runtime.GOOS == "windows" {
-		return
 	}
 	if err := os.Chmod(path, 0o644); err != nil {
 		t.Fatal(err)

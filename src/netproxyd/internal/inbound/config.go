@@ -9,7 +9,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/NetProxy-Project/NetProxy/src/netproxyd/internal/platform"
 	"github.com/sagernet/sing-box/option"
 	"github.com/sagernet/sing/common/json/badoption"
 )
@@ -17,7 +16,6 @@ import (
 const Tag = "netproxy-in"
 
 type Config struct {
-	target     platform.OS
 	Backend    string         `json:"backend"`
 	RootPolicy string         `json:"root_policy"`
 	App        AppPolicy      `json:"app"`
@@ -111,7 +109,7 @@ func parseOuter(content []byte) (Config, error) {
 			return Config{}, validationError("inbound.field_required", "app."+field, "应用策略缺少必需字段: "+field)
 		}
 	}
-	config := Config{target: platform.Android}
+	var config Config
 	if err := json.Unmarshal(content, &config, json.RejectUnknownMembers(true)); err != nil {
 		return Config{}, validationError("inbound.config_invalid", "", "入站 JSON 配置无效: "+err.Error())
 	}
@@ -144,12 +142,6 @@ func (c Config) RedirectEnabled() bool {
 }
 
 func (c Config) validateOuter() error {
-	if c.target.Desktop() {
-		if c.Backend != "tun" && !(c.target == platform.Linux && c.Backend == "ebpf") {
-			return validationError("inbound.backend_invalid", "backend", "当前平台不支持该入站后端")
-		}
-		return nil
-	}
 	if c.Backend != "ebpf" && c.Backend != "tun" {
 		return validationError("inbound.backend_invalid", "backend", "入站后端只能是 ebpf 或 tun")
 	}
@@ -219,9 +211,6 @@ func (c Config) EBPFOptions() (option.EBPFInboundOptions, error) {
 	if err := validateIdentity(native.Type, native.Tag, "ebpf"); err != nil {
 		return option.EBPFInboundOptions{}, err
 	}
-	if c.target.Desktop() && (len(native.Local.IncludeAndroidUser) != 0 || len(native.Local.IncludePackage) != 0 || len(native.Local.ExcludePackage) != 0) {
-		return option.EBPFInboundOptions{}, validationError("inbound.config_invalid", "ebpf.local", "Linux 不支持 Android 用户和包名")
-	}
 	if err := validateEBPF(native.EBPFInboundOptions); err != nil {
 		return option.EBPFInboundOptions{}, err
 	}
@@ -232,11 +221,6 @@ func (c Config) TUNOptions() (option.TunInboundOptions, error) {
 	fields, err := objectFields(c.TUN, "tun")
 	if err != nil {
 		return option.TunInboundOptions{}, err
-	}
-	if c.target.Desktop() {
-		if err := validateDesktopFields(c.target, fields); err != nil {
-			return option.TunInboundOptions{}, err
-		}
 	}
 	// 上游结构仍留有已移除字段，不能因具体 options 能解码就重新接受旧别名。
 	for _, field := range []string{"stack", "gso", "inet4_address", "inet6_address", "inet4_route_address", "inet6_route_address", "inet4_route_exclude_address", "inet6_route_exclude_address", "endpoint_independent_nat", "sniff", "sniff_override_destination", "sniff_timeout", "domain_strategy", "udp_disable_domain_unmapping"} {

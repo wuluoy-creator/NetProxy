@@ -194,6 +194,7 @@ jobs:
         if: steps.android.outputs.changed == 'true' || steps.go.outputs.changed == 'true' || steps.singbox_check.outputs.changed == 'true'
         uses: ./.github/actions/build-manager
         with:
+          build-platform: 'true'
           compile-web: 'true'
 
       - name: 验证项目与更新脚本
@@ -221,7 +222,7 @@ jobs:
               "Go 依赖更新与单元测试通过"
             ] + (
               if $manager
-              then ["管理器单元测试、Lint 与 Web 编译通过（未构建或发布 APK）"]
+              then ["Android 平台测试、DEX 与 Web 编译通过"]
               else []
               end
             )

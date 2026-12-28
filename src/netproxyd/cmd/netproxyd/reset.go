@@ -25,7 +25,7 @@ func reserveResetAddress(current, defaults config.APIConfig) (net.Listener, erro
 	return listener, nil
 }
 
-// 不替换 Home 本身：Windows 的宿主锁在 runtime/state，Linux 服务也无需写入父目录。
+// 保留跨请求共享的锁文件，清理范围只包含受管数据。
 func resetDirs(layout paths.Layout) []string {
 	return []string{layout.Config(), layout.Data(), layout.Temp(), layout.Logs(), filepath.Join(layout.Home, "cache")}
 }

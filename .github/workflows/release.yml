@@ -44,16 +44,9 @@ jobs:
             VERSION docs/changelog.md "$TAG"
 
   build:
-    name: 并行构建模块与管理器
+    name: 并行构建模块、DEX 与 Web 面板
     needs: preflight
     uses: ./.github/workflows/build-module.yml
-    with:
-      verify-android: true
-    secrets:
-      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
 
   release:
     name: 发布 Release
@@ -67,10 +60,7 @@ jobs:
       VERSION: ${{ needs.build.outputs.version }}
       COMMIT_COUNT: ${{ needs.build.outputs.commit_count }}
       MODULE_NAME: ${{ needs.build.outputs.module_name }}
-      WINDOWS_NAME: NetProxy_${{ needs.build.outputs.version }}_${{ needs.build.outputs.commit_count }}_windows_x64.msi
-      LINUX_NAME: NetProxy_${{ needs.build.outputs.version }}_${{ needs.build.outputs.commit_count }}_linux_amd64.deb
-      RPM_NAME: NetProxy_${{ needs.build.outputs.version }}_${{ needs.build.outputs.commit_count }}_linux_amd64.rpm
-    steps:
+          steps:
       - name: 拉取发布脚本与更新日志
         uses: actions/checkout@v7
         with:
@@ -83,13 +73,12 @@ jobs:
         with:
           node-version: 24
 
-      - name: 下载本次构建的全部安装包
+      - name: 下载本次构建的模块 ZIP
         uses: actions/download-artifact@v8
         with:
-          pattern: '{module,windows,linux}-package'
-          merge-multiple: true
+          name: module-package
 
-      - name: 核对双版本安装包并生成更新清单
+      - name: 核对模块包并生成更新清单
         id: packages
         env:
           TAG: ${{ github.ref_name }}
@@ -116,7 +105,7 @@ jobs:
             docs/changelog.md \
             "$VERSION" \
             "$RUNNER_TEMP/release-notes.md"
-          printf '\n文件名含 `_lite` 的版本不附带原生管理器。两个版本均内置本机 Web 面板，默认地址为 http://127.0.0.1:9090/。\n' >> "$RUNNER_TEMP/release-notes.md"
+          printf '\n模块内置 Web 面板，默认地址为 http://127.0.0.1:9090/，不附带 APK。\n' >> "$RUNNER_TEMP/release-notes.md"
 
       - name: 发布 GitHub Release
         uses: softprops/action-gh-release@v3
@@ -141,11 +130,8 @@ jobs:
           message: |
             <b>${{ github.ref_name }} 正式发布</b>
 
-            <a href="${{ github.server_url }}/${{ github.repository }}/releases/tag/${{ github.ref_name }}">查看更新日志并下载</a>（含 Lite 版）
+            <a href="${{ github.server_url }}/${{ github.repository }}/releases/tag/${{ github.ref_name }}">查看更新日志并下载</a>
             <a href="${{ github.server_url }}/${{ github.repository }}/releases/download/${{ github.ref_name }}/${{ env.MODULE_NAME }}">下载 Android ARM64 安装包（ZIP）</a>
-            <a href="${{ github.server_url }}/${{ github.repository }}/releases/download/${{ github.ref_name }}/${{ env.WINDOWS_NAME }}">下载 Windows x64 安装包（MSI）</a>
-            <a href="${{ github.server_url }}/${{ github.repository }}/releases/download/${{ github.ref_name }}/${{ env.LINUX_NAME }}">下载 Linux x64 安装包（DEB）</a>
-            <a href="${{ github.server_url }}/${{ github.repository }}/releases/download/${{ github.ref_name }}/${{ env.RPM_NAME }}">下载 Linux x64 安装包（RPM）</a>
 
   failure:
     name: 通知构建或发布失败

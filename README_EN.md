@@ -5,8 +5,8 @@
 <h1 align="center">NetProxy</h1>
 
 <p align="center">
-  <strong>Cross-platform transparent proxy powered by sing-box</strong><br>
-  Android · Windows · Linux · Web
+  <strong>Android transparent proxy module powered by sing-box</strong><br>
+  Android Root · Web
 </p>
 
 <p align="center">
@@ -23,7 +23,7 @@
   <a href="https://github.com/NetProxy-Project/NetProxy/releases">Downloads</a> ·
   <a href="https://www.netproxy.store/">Documentation</a> ·
   <a href="https://netproxy.store/panel/">Web Panel</a> ·
-  <a href="src/manager/">Manager Source</a> ·
+  <a href="src/manager/">Web Source</a> ·
   <a href="https://t.me/NetProxy_Magisk">Telegram</a>
 </p>
 
@@ -33,17 +33,11 @@
 
 ---
 
-NetProxy is a cross-platform transparent proxy powered by sing-box. Use the native app or the [Web panel](https://netproxy.store/panel/) to switch nodes, set routing rules, and monitor traffic.
+NetProxy is a sing-box transparent proxy module for Android. Use its built-in Web UI or the [online Web panel](https://netproxy.store/panel/) to switch nodes, set routing rules, and monitor traffic.
 
 ## Install
 
-Choose a package from [GitHub Releases](https://github.com/NetProxy-Project/NetProxy/releases/latest). **Full** includes the native manager. **Lite** (`_lite` before the file extension) omits it. Both include the same background service, sing-box and a local Web panel at `http://127.0.0.1:9090/`.
-
-| Platform | Full package suffix | Installation |
-| --- | --- | --- |
-| [Android](https://www.netproxy.store/guide/installation#android) | `_android_arm64.zip` | Install the module with Magisk, KernelSU, or APatch |
-| [Windows](https://www.netproxy.store/guide/installation#windows) | `_windows_x64.msi` | Run the installer and approve elevation |
-| [Linux](https://www.netproxy.store/guide/installation#linux) | `_linux_amd64.deb` / `_linux_amd64.rpm` | Install with apt or dnf |
+Download the `_android_arm64.zip` module from [GitHub Releases](https://github.com/NetProxy-Project/NetProxy/releases/latest) and install it with Magisk, KernelSU, or APatch. Open the built-in Web UI or go to `http://127.0.0.1:9090/` on the device. Browser access from another device manages the Android module, not that device’s traffic.
 
 Official stable and nightly builds include [device and activity telemetry](https://www.netproxy.store/privacy) with no opt-out. Read [Updates and backups](https://www.netproxy.store/guide/maintenance) before upgrading.
 
@@ -54,12 +48,6 @@ Official stable and nightly builds include [device and activity telemetry](https
 3. Start the service on the **Dashboard**. Open a website and check its outbound under **Requests**.
 
 TUN is the default. The management API listens on `http://127.0.0.1:9090` with the public default key `NETPROXY`. Change the key before [connecting from another device](https://www.netproxy.store/config/http-api). Keep this HTTP endpoint off the public internet.
-
-## Screenshot
-
-<div align="center">
-  <img src="docs/public/Screenshot.jpg" width="100%" alt="NetProxy desktop dashboard and Android proxy screen" />
-</div>
 
 ## Guides (Chinese)
 
@@ -86,13 +74,9 @@ TUN is the default. The management API listens on `http://127.0.0.1:9090` with t
 VERSION                Shared project version
 src/defaults/          Shared defaults, rules and initial catalog
 src/packaging/android/ Android Root module
-src/packaging/windows/ Windows installer
-src/packaging/linux/   Linux DEB, RPM and systemd service
-src/manager/desktop/   Windows / Linux desktop entry point
 src/netproxyd/        Go daemon
 src/netproxyd/android-platform/  Android platform DEX invoked by the module
 src/manager/shared/   Shared manager UI, state, and API client
-src/manager/android/  Android entry point and platform integration
 src/manager/web/      Web entry point and browser integration
 docs/                User documentation
 tests/               Contract and regression tests

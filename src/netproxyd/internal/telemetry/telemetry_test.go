@@ -594,70 +594,44 @@ func TestRunCancellationAndDailyRunningObservation(t *testing.T) {
 	}
 }
 
-func TestDesktopIDs(t *testing.T) {
-	const raw = "0123456789abcdef0123456789abcdef"
-	w, err := desktopID("windows", "01234567-89AB-CDEF-0123-456789ABCDEF")
-	same, _ := desktopID("windows", raw)
-	l, linuxErr := desktopID("linux", raw+"\n")
-	if err != nil || linuxErr != nil || w != same || w == l || len(w) != 64 || len(l) != 64 || strings.Contains(w+l, raw) {
-		t.Fatal("桌面标识未规范化或未隔离平台")
+func TestDeviceSnapshot(t *testing.T) {
+	r := testReporter(t)
+	r.platform = "android"
+	r.layout = paths.New(t.TempDir())
+	if err := os.MkdirAll(r.layout.SingBoxDir(), 0700); err != nil {
+		t.Fatal(err)
 	}
-	for _, bad := range []string{"", "uninitialized", strings.Repeat("0", 32), raw + "0", "user@example.com", raw[:31] + "z", "01234567-89ab-cdef-0123-456789abcdef"} {
-		if _, err := desktopID("linux", bad); err == nil {
-			t.Fatal("无效 machine-id 被接受")
+	for file, source := range map[string]string{r.layout.HostConfig(): "config/netproxy.json", r.layout.InboundConfig(): "inbound/android.json"} {
+		b, err := os.ReadFile(filepath.Join("../../../defaults", source))
+		if err != nil {
+			t.Fatal(err)
+		}
+		data := string(b)
+		if file == r.layout.InboundConfig() {
+			data = strings.Replace(data, `"backend": "tun"`, `"backend": "ebpf"`, 1)
+			data = strings.Replace(data, `"bypass_apps": []`, `"bypass_apps": ["0:private.example"]`, 1)
+		}
+		if err := os.WriteFile(file, []byte(data), 0600); err != nil {
+			t.Fatal(err)
 		}
 	}
-}
-
-func TestDeviceSnapshot(t *testing.T) {
-	for _, target := range []string{"android", "windows", "linux"} {
-		t.Run(target, func(t *testing.T) {
-			r := testReporter(t)
-			r.platform = target
-			r.layout = paths.New(t.TempDir())
-			if err := os.MkdirAll(r.layout.SingBoxDir(), 0700); err != nil {
-				t.Fatal(err)
-			}
-			for file, source := range map[string]string{r.layout.HostConfig(): "config/netproxy.json", r.layout.InboundConfig(): "inbound/" + target + ".json"} {
-				b, err := os.ReadFile(filepath.Join("../../../defaults", source))
-				if err != nil {
-					t.Fatal(err)
-				}
-				data := string(b)
-				if file == r.layout.InboundConfig() && target == "android" {
-					data = strings.Replace(data, `"backend": "tun"`, `"backend": "ebpf"`, 1)
-					data = strings.Replace(data, `"bypass_apps": []`, `"bypass_apps": ["0:private.example"]`, 1)
-				} else if file == r.layout.InboundConfig() {
-					data = strings.Replace(data, `"enabled": false`, `"enabled": true`, 1)
-					data = strings.Replace(data, `"bypass_apps": []`, `"bypass_apps": ["private.example.exe"]`, 1)
-				}
-				if err := os.WriteFile(file, []byte(data), 0600); err != nil {
-					t.Fatal(err)
-				}
-			}
-			now := time.Now()
-			if added, err := r.RecordActive(now); err != nil || !added {
-				t.Fatal("未写入活跃", err)
-			}
-			p := loadState(t, r).Pending[0].Properties
-			if p.Platform != target || p.Arch == "" || p.AutoStart == nil || *p.AutoStart {
-				t.Fatal("通用字段错误", p)
-			}
-			if p.AppProxy == nil || *p.AppProxy != (target != "android") {
-				t.Fatal("应用代理开关错误", p)
-			}
-			if target == "android" {
-				if p.Backend != "ebpf" || p.SharedNetwork == nil || *p.SharedNetwork {
-					t.Fatal("Android 开关错误", p)
-				}
-			} else if p.Backend != "tun" || p.SharedNetwork != nil {
-				t.Fatal("桌面事件误带 Android 字段", p)
-			}
-			raw, err := os.ReadFile(r.statePath)
-			if err != nil || strings.Contains(string(raw), "private.example") || strings.Contains(string(raw), "172.19.") {
-				t.Fatal("队列不应保存应用或地址")
-			}
-		})
+	now := time.Now()
+	if added, err := r.RecordActive(now); err != nil || !added {
+		t.Fatal("未写入活跃", err)
+	}
+	p := loadState(t, r).Pending[0].Properties
+	if p.Platform != "android" || p.Arch == "" || p.AutoStart == nil || *p.AutoStart {
+		t.Fatal("通用字段错误", p)
+	}
+	if p.AppProxy == nil || *p.AppProxy {
+		t.Fatal("应用代理开关错误", p)
+	}
+	if p.Backend != "ebpf" || p.SharedNetwork == nil || *p.SharedNetwork {
+		t.Fatal("Android 开关错误", p)
+	}
+	raw, err := os.ReadFile(r.statePath)
+	if err != nil || strings.Contains(string(raw), "private.example") || strings.Contains(string(raw), "172.19.") {
+		t.Fatal("队列不应保存应用或地址")
 	}
 }
 

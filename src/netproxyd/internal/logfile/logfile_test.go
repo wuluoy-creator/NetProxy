@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -46,7 +45,7 @@ func TestProcessLogAppendsAndClearPreservesLiveHandle(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if runtime.GOOS != "windows" && info.Mode().Perm() != 0o600 {
+	if info.Mode().Perm() != 0o600 {
 		t.Fatalf("核心日志权限未校正: %o", info.Mode().Perm())
 	}
 	if _, err := file.WriteString("current start\n"); err != nil {
@@ -111,7 +110,7 @@ func TestProcessLogRotatesOnlyWhenOpened(t *testing.T) {
 			if err != nil || info.Size() != MaxFileBytes {
 				t.Fatalf("达到阈值的原日志未完整保留: %v", err)
 			}
-			if runtime.GOOS != "windows" && info.Mode().Perm() != 0o600 {
+			if info.Mode().Perm() != 0o600 {
 				t.Fatalf("轮转前未校正备份权限: %o", info.Mode().Perm())
 			}
 		}

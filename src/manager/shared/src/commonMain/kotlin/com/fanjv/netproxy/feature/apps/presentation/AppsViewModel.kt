@@ -35,7 +35,6 @@ class AppsViewModel(
     scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
     private val modelDispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val writes: ConfigurationWrites = ConfigurationWrites(scope),
-    val desktop: Boolean = false,
 ) : ViewModel(scope) {
     private val _state = MutableStateFlow(AppsUiState())
     val state: StateFlow<AppsUiState> = _state.asStateFlow()
@@ -63,12 +62,12 @@ class AppsViewModel(
         _state.update { it.copy(isLoadingApps = true, error = UiText.Empty) }
         loadJob = viewModelScope.launch {
             try {
-                if (force || desktop) packageCatalog.invalidatePackageListingCaches()
+                if (force) packageCatalog.invalidatePackageListingCaches()
                 val master = coroutineScope {
                     val config = async {
                         policyMutationMutex.withLock {
                             if (draftConfig != null || _state.value.isSavingPolicy) return@withLock draftConfig ?: confirmedConfig
-                            val result = repository.config(desktop)
+                            val result = repository.config()
                             currentCoroutineContext().ensureActive()
                             if (revision == loadRevision && draftConfig == null && !_state.value.isSavingPolicy) {
                                 confirmedConfig = result
@@ -78,12 +77,9 @@ class AppsViewModel(
                         }
                     }
                     val snapshot = packageCatalog.snapshot()
-                    val policy = config.await()
+                    config.await()
                     withContext(Dispatchers.Default) {
-                        snapshot.displayApps(
-                            perProfile = !desktop,
-                            extra = if (desktop) policy.proxyApps + policy.bypassApps else emptyList(),
-                        )
+                        snapshot.displayApps(perProfile = true)
                     }
                 }
                 currentCoroutineContext().ensureActive()

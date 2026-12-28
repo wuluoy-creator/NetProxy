@@ -113,7 +113,7 @@ func beginConfigApply(options Options, destination string) (*configApplyTransact
 	if transaction.journal.WasRunning {
 		transaction.journal.Action = "reload"
 	}
-	config, err := inbound.LoadFor(options.InboundConfig, options.Platform)
+	config, err := inbound.Load(options.InboundConfig)
 	if err != nil {
 		_ = os.RemoveAll(directory)
 		return nil, err

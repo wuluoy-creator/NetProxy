@@ -25,7 +25,6 @@ import (
 	"github.com/NetProxy-Project/NetProxy/src/netproxyd/internal/contract"
 	"github.com/NetProxy-Project/NetProxy/src/netproxyd/internal/host"
 	"github.com/NetProxy-Project/NetProxy/src/netproxyd/internal/paths"
-	"github.com/NetProxy-Project/NetProxy/src/netproxyd/internal/platform"
 	"github.com/NetProxy-Project/NetProxy/src/netproxyd/internal/subscription"
 )
 
@@ -72,14 +71,9 @@ func TestPreflightRejectsUnknownCapabilities(t *testing.T) {
 }
 
 func TestPlatformAccess(t *testing.T) {
-	for _, target := range []platform.OS{platform.Android, platform.Windows, platform.Linux} {
-		t.Run(string(target), func(t *testing.T) {
-			options := host.NewOptions(t.TempDir())
-			options.Platform = target
-			testLANAccess(t, options)
-			testOriginAndOptionalBearer(t, options)
-		})
-	}
+	options := host.NewOptions(t.TempDir())
+	testLANAccess(t, options)
+	testOriginAndOptionalBearer(t, options)
 }
 
 func testLANAccess(t *testing.T, options host.Options) {

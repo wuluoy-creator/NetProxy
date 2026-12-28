@@ -7,7 +7,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"reflect"
-	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -94,9 +93,6 @@ func TestPackageQueryStopsRunningCommand(t *testing.T) {
 func buildFakeCommand(t *testing.T, directory string) string {
 	t.Helper()
 	binary := filepath.Join(directory, "cmd")
-	if runtime.GOOS == "windows" {
-		binary += ".exe"
-	}
 	build := exec.Command("go", "build", "-o", binary, "./testdata/fake-package")
 	if output, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("构建查询桩: %v %s", err, output)

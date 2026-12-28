@@ -5,7 +5,7 @@ const siteUrl = 'https://www.netproxy.store'
 
 export default defineConfig({
   title: 'NetProxy',
-  description: '基于 sing-box 的跨平台透明代理，支持 Android、Windows、Linux 和 Web 管理面板。',
+  description: '基于 sing-box 的 Android 透明代理模块，内置 Web 管理面板。',
   lang: 'zh-CN',
   base: '/',
   markdown: { config: apiReference },
@@ -20,7 +20,7 @@ export default defineConfig({
     ['meta', { name: 'theme-color', content: '#008a73' }],
     ['meta', { property: 'og:type', content: 'website' }],
     ['meta', { property: 'og:site_name', content: 'NetProxy' }],
-    ['meta', { property: 'og:image', content: `${siteUrl}/Screenshot.jpg` }],
+    ['meta', { property: 'og:image', content: `${siteUrl}/N.svg` }],
     ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
     [
       'script',
@@ -122,7 +122,7 @@ export default defineConfig({
         {
           text: '日常使用',
           items: [
-            { text: '管理器与 Web 面板', link: '/guide/manager' },
+            { text: 'Web 面板', link: '/guide/manager' },
             { text: '节点、订阅与测速', link: '/guide/nodes-subscriptions' },
             { text: '应用代理与网络共享', link: '/guide/transparent-proxy' },
             { text: 'Wi-Fi 自动切换', link: '/guide/wifi-policy' },
@@ -134,7 +134,7 @@ export default defineConfig({
           text: '维护与排障',
           items: [
             { text: '更新、备份与重置', link: '/guide/maintenance' },
-            { text: 'Android 模块与磁贴', link: '/guide/android-manager' },
+            { text: 'Android 模块', link: '/guide/android-manager' },
             { text: '故障排查', link: '/guide/faq' },
             { text: '运行原理', link: '/guide/philosophy' }
           ]

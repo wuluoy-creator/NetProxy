@@ -107,21 +107,22 @@ check_worker_lifecycle() {
 }
 
 #######################################
-# 确认安装方式与随附管理器由安装脚本自身决定
+# 确认模块安装不依赖 APK
 #######################################
 check_install_choices() {
   grep -q 'choose_install_mode' "$MODULE_DIR/customize.sh"
   grep -q 'INSTALL_MODE=preserve' "$MODULE_DIR/customize.sh"
   grep -q 'INSTALL_MODE=fresh' "$MODULE_DIR/customize.sh"
-  grep -q 'install_bundled_manager' "$MODULE_DIR/customize.sh"
-  grep -q '管理器安装成功' "$MODULE_DIR/customize.sh"
-  grep -q '\[ -s "\$MODPATH/NetProxy.apk" \]' "$MODULE_DIR/customize.sh"
-  grep -q 'pm install -r "\$MODPATH/NetProxy.apk"' "$MODULE_DIR/customize.sh"
+  grep -Fq '本机 Web 面板默认地址：http://127.0.0.1:9090/' "$MODULE_DIR/customize.sh"
+  if grep -Eq 'install_bundled_manager|NetProxy\.apk|pm install|lite=true' "$MODULE_DIR/customize.sh"; then
+    printf '%s\n' '新模块安装不应依赖 APK 或区分 Lite' >&2
+    return 1
+  fi
   ! grep -Eq 'getevent|choose_volume_option|am start -a android.intent.action.VIEW' "$MODULE_DIR/customize.sh"
 }
 
 #######################################
-# 确认前台先校验配置再安装管理器，停服由后台提交执行
+# 确认前台先校验配置，停服由后台提交执行
 #######################################
 check_install_order() {
   awk '
@@ -129,12 +130,12 @@ check_install_order() {
     !main { next }
     /^choose_install_mode \|\| exit 1$/ { choice = NR }
     $1 == "synchronize_user_data" { prepare = NR }
-    $1 == "install_bundled_manager" && !manager { manager = NR }
+    /本机 Web 面板默认地址/ { panel = NR }
     /stop_proxy_if_running/ { stop = 1 }
     END {
       if (stop) print "前台安装不得提前停止代理服务"
-      if (!(choice && choice < prepare && prepare < manager)) {
-        print "安装顺序错误：应先选择安装模式，再校验配置，最后安装管理器"
+      if (!(choice && choice < prepare && prepare < panel)) {
+        print "安装顺序错误：应先选择安装模式，再校验配置，最后提示 Web 面板入口"
         exit 1
       }
       exit stop

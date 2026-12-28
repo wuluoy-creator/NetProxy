@@ -131,7 +131,7 @@ func prepareRuntime(ctx context.Context, options Options, offline bool) (Prepare
 			return PrepareResult{}, err
 		}
 	}
-	config, err := inbound.LoadFor(options.InboundConfig, options.Platform)
+	config, err := inbound.Load(options.InboundConfig)
 	if err != nil {
 		return PrepareResult{}, err
 	}

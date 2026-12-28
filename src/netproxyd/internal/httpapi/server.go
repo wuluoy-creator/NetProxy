@@ -25,7 +25,6 @@ import (
 	moduleconfig "github.com/NetProxy-Project/NetProxy/src/netproxyd/internal/config"
 	"github.com/NetProxy-Project/NetProxy/src/netproxyd/internal/contract"
 	"github.com/NetProxy-Project/NetProxy/src/netproxyd/internal/host"
-	"github.com/NetProxy-Project/NetProxy/src/netproxyd/internal/inbound"
 	"github.com/NetProxy-Project/NetProxy/src/netproxyd/internal/logfile"
 	"github.com/NetProxy-Project/NetProxy/src/netproxyd/internal/paths"
 	"github.com/NetProxy-Project/NetProxy/src/netproxyd/internal/platform"
@@ -62,8 +61,6 @@ type Server struct {
 	lifetime    context.Context
 	stopEvents  context.CancelFunc
 	platform    platformQuerier
-	processes   func(context.Context) ([]desktopApp, error)
-	iconPaths   atomic.Pointer[map[string]string]
 	appSlots    chan struct{}
 }
 
@@ -86,7 +83,7 @@ func newServer(options host.Options, config moduleconfig.APIConfig, onRoute func
 	if _, err := rand.Read(identity[:]); err != nil {
 		return nil, err
 	}
-	s := &Server{processes: desktopApps, onRoute: onRoute, options: options, config: config, mux: http.NewServeMux(),
+	s := &Server{onRoute: onRoute, options: options, config: config, mux: http.NewServeMux(),
 		instance: hex.EncodeToString(identity[:]), expensive: make(chan struct{}, 4), writeSlots: make(chan struct{}, 8),
 		platform: androidplatform.Client{DEX: paths.New(options.InstallRoot).AndroidPlatformDEX()}, appSlots: make(chan struct{}, 1)}
 	s.lifetime, s.stopEvents = context.WithCancel(context.Background())
@@ -429,21 +426,12 @@ func (s *Server) info(ctx context.Context, r *http.Request) (contract.Result, er
 	memory := []metrics.Sample{{Name: "/memory/classes/heap/objects:bytes"}, {Name: "/memory/classes/heap/unused:bytes"},
 		{Name: "/memory/classes/heap/released:bytes"}, {Name: "/memory/classes/heap/stacks:bytes"}}
 	metrics.Read(memory)
-	android := s.options.Platform == platform.Android
-	backends := []string{"tun"}
-	capabilities := map[string]any{"app_proxy": android, "process_proxy": s.options.Platform.Desktop(), "network_matching": true, "auto_start": true,
-		"tun_auto_redirect": s.options.Platform.AutoRedirect()}
-	if android || s.options.Platform == platform.Linux {
-		backends = []string{"ebpf", "tun"}
-	}
-	if !android {
-		capabilities["tun_fields"] = inbound.TUNFields(s.options.Platform)
-	}
-	capabilities["inbound_backends"] = backends
+	capabilities := map[string]any{"inbound_backends": []string{"ebpf", "tun"}, "app_proxy": true,
+		"process_proxy": false, "network_matching": true, "auto_start": true, "tun_auto_redirect": true}
 	data := map[string]any{"api_version": 1, "version": s.version,
 		"memory": map[string]uint64{"heap_alloc_bytes": memory[0].Value.Uint64(), "heap_inuse_bytes": memory[0].Value.Uint64() + memory[1].Value.Uint64(),
 			"heap_released_bytes": memory[2].Value.Uint64(), "stack_inuse_bytes": memory[3].Value.Uint64()},
-		"version_code": s.versionCode, "instance_id": s.instance, "pid": os.Getpid(), "platform": s.options.Platform,
+		"version_code": s.versionCode, "instance_id": s.instance, "pid": os.Getpid(), "platform": platform.Android,
 		"capabilities": capabilities}
 	if core := s.core(); core != nil {
 		data["core"] = core

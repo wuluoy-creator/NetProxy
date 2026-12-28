@@ -5,7 +5,6 @@ package worker
 import (
 	"context"
 	"net"
-	"runtime"
 	"sort"
 	"time"
 
@@ -45,11 +44,7 @@ func ReadActiveNetworkInterface(ctx context.Context) (string, error) {
 		if ctx.Err() != nil {
 			return "", ctx.Err()
 		}
-		if runtime.GOOS == "linux" {
-			if rule.Table != 254 {
-				continue
-			} // Linux 主路由表，跳过 TUN 策略表。
-		} else if rule.Mask != 0xFFFF || rule.Mark != 0 || rule.Table <= 0 {
+		if rule.Mask != 0xFFFF || rule.Mark != 0 || rule.Table <= 0 {
 			continue
 		}
 		routes, err := handle.RouteListFiltered(

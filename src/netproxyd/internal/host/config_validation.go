@@ -18,8 +18,8 @@ import (
 )
 
 func validateInboundTree(ctx context.Context, options Options, candidate string, content []byte, section string) error {
-	if options.Platform.Desktop() || section == "backend" || section == "root_policy" || section == "app" {
-		if _, err := inbound.ParseFor(content, options.Platform); err != nil {
+	if section == "backend" || section == "root_policy" || section == "app" {
+		if _, err := inbound.Parse(content); err != nil {
 			return err
 		}
 	} else if err := inbound.Validate(content, section); err != nil {

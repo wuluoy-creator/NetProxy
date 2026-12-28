@@ -25,7 +25,6 @@ import (
 	"github.com/NetProxy-Project/NetProxy/src/netproxyd/internal/fetch"
 	"github.com/NetProxy-Project/NetProxy/src/netproxyd/internal/inbound"
 	"github.com/NetProxy-Project/NetProxy/src/netproxyd/internal/paths"
-	"github.com/NetProxy-Project/NetProxy/src/netproxyd/internal/platform"
 	"github.com/NetProxy-Project/NetProxy/src/netproxyd/internal/processlock"
 	"github.com/NetProxy-Project/NetProxy/src/netproxyd/internal/provider"
 )
@@ -106,7 +105,7 @@ type Reporter struct {
 // New 排除安装暂存、隔离测试和未注入统计参数的构建。
 func New(layout paths.Layout, version, code string) *Reporter {
 	if !ValidCredentials(ProjectToken, IngestionHost) || !validVersion(CoreVersion) || (Channel != "nightly" && Channel != "release") ||
-		layout != paths.Default() || (runtime.GOOS == "android" && !layout.IsLive()) || os.Getenv("NETPROXY_HOME") != "" || os.Getenv("NETPROXY_STATE_DIR") != "" {
+		layout != paths.Default() || (runtime.GOOS != "android" || !layout.IsLive()) || os.Getenv("NETPROXY_HOME") != "" || os.Getenv("NETPROXY_STATE_DIR") != "" {
 		return nil
 	}
 	if !validVersion(version) {
@@ -183,7 +182,7 @@ func (r *Reporter) features() (p properties) {
 	if c, err := config.LoadModule(r.layout.HostConfig()); err == nil {
 		p.AutoStart = &c.AutoStart
 	}
-	if c, err := inbound.LoadFor(r.layout.InboundConfig(), platform.OS(r.platform)); err == nil {
+	if c, err := inbound.Load(r.layout.InboundConfig()); err == nil {
 		p.Backend = c.Backend
 		p.AppProxy = &c.App.Enabled
 		if r.platform == "android" && c.Backend == "ebpf" {
@@ -432,19 +431,12 @@ func (r *Reporter) send(ctx context.Context, events []event, now time.Time) (tim
 		r.compatibility = r.inspect(ctx, r.compatibility)
 	}
 	c := r.compatibility
-	switch r.platform {
-	case "android":
-		if c.RootFramework != "" && c.AndroidAPI != "" && c.KernelSeries != "" && c.Manufacturer != "" && c.OSVersion != "" {
-			r.inspect = nil
-		}
-		c.RootFramework = cmp.Or(c.RootFramework, "unknown")
-		c.AndroidAPI = cmp.Or(c.AndroidAPI, "unknown")
-		c.Manufacturer = cmp.Or(c.Manufacturer, "unknown")
-	case "windows", "linux":
-		if c.OSVersion != "" && (r.platform == "windows" || c.KernelSeries != "") {
-			r.inspect = nil
-		}
+	if c.RootFramework != "" && c.AndroidAPI != "" && c.KernelSeries != "" && c.Manufacturer != "" && c.OSVersion != "" {
+		r.inspect = nil
 	}
+	c.RootFramework = cmp.Or(c.RootFramework, "unknown")
+	c.AndroidAPI = cmp.Or(c.AndroidAPI, "unknown")
+	c.Manufacturer = cmp.Or(c.Manufacturer, "unknown")
 	// 身份只附加到发送快照，离线队列不保存设备标识。
 	for i := range events {
 		events[i].Properties.DistinctID = r.deviceID

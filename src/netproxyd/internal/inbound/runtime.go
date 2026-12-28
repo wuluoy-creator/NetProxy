@@ -10,13 +10,11 @@ import (
 	"path/filepath"
 	"slices"
 
-	"github.com/NetProxy-Project/NetProxy/src/netproxyd/internal/platform"
 	"github.com/sagernet/sing-box/option"
 )
 
 type Runtime struct {
-	ProcessPolicy *AppPolicy       `json:"-"`
-	Inbounds      []jsontext.Value `json:"inbounds"`
+	Inbounds []jsontext.Value `json:"inbounds"`
 }
 
 type BuildResult struct {
@@ -101,7 +99,7 @@ func (c Config) DNSState() (string, error) {
 	return "tun:" + native.DNSMode, nil
 }
 
-func RuntimeDNSState(content []byte, target platform.OS) (string, error) {
+func RuntimeDNSState(content []byte) (string, error) {
 	var runtime Runtime
 	if err := json.Unmarshal(content, &runtime); err != nil {
 		return "", err
@@ -127,7 +125,7 @@ func RuntimeDNSState(content []byte, target platform.OS) (string, error) {
 	if managed == nil {
 		return "", fmt.Errorf("运行时配置缺少受管入站")
 	}
-	c := Config{Backend: backend, EBPF: managed, TUN: managed, target: target}
+	c := Config{Backend: backend, EBPF: managed, TUN: managed}
 	return c.DNSState()
 }
 
@@ -164,7 +162,7 @@ func (c Config) BuildWithResolver(resolve PackageUIDResolver) (BuildResult, erro
 			return BuildResult{}, nativeErr
 		}
 		local, _ := native.EffectiveEnablement()
-		if local && !c.target.Desktop() && c.App.Enabled {
+		if local && c.App.Enabled {
 			resolution, err = c.resolveApplications(resolve)
 			if err != nil {
 				return BuildResult{}, err
@@ -194,7 +192,7 @@ func (c Config) BuildWithResolver(resolve PackageUIDResolver) (BuildResult, erro
 		if nativeErr != nil {
 			return BuildResult{}, nativeErr
 		}
-		if !c.target.Desktop() && c.App.Enabled {
+		if c.App.Enabled {
 			resolution, err = c.resolveApplications(resolve)
 			if err != nil {
 				return BuildResult{}, err
@@ -221,9 +219,6 @@ func (c Config) BuildWithResolver(resolve PackageUIDResolver) (BuildResult, erro
 		return BuildResult{}, err
 	}
 	runtime := Runtime{Inbounds: []jsontext.Value{content}}
-	if c.target.Desktop() && c.App.Enabled {
-		runtime.ProcessPolicy = &c.App
-	}
 	return BuildResult{Runtime: runtime, MissingPackages: resolution.Missing, Backend: c.Backend}, nil
 }
 
@@ -303,17 +298,13 @@ func (c Config) EffectiveContent() ([]byte, error) {
 		if app.Mode == "whitelist" {
 			values = app.ProxyApps
 		}
-		if c.target.Desktop() {
-			values = slices.Clone(values)
-		} else {
-			refs, err := packageRefs(values)
-			if err != nil {
-				return nil, err
-			}
-			values = make([]string, 0, len(refs))
-			for _, ref := range refs {
-				values = append(values, ref.String())
-			}
+		refs, err := packageRefs(values)
+		if err != nil {
+			return nil, err
+		}
+		values = make([]string, 0, len(refs))
+		for _, ref := range refs {
+			values = append(values, ref.String())
 		}
 		slices.Sort(values)
 		app.ProxyApps, app.BypassApps = nil, nil

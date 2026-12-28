@@ -10,8 +10,6 @@ import (
 	"strings"
 	"testing"
 	"time"
-
-	"github.com/NetProxy-Project/NetProxy/src/netproxyd/internal/platform"
 )
 
 func TestBootCompletedWaitCommandWaitsForPropertyToLeaveZero(t *testing.T) {
@@ -22,72 +20,22 @@ func TestBootCompletedWaitCommandWaitsForPropertyToLeaveZero(t *testing.T) {
 	}
 }
 
-func TestInitializeHostResetsPreviousWindowsFailureWithoutCore(t *testing.T) {
-	for _, test := range []struct {
-		name    string
-		windows bool
-		pid     int64
-		want    string
-	}{
-		{"windows previous startup failure", true, 0, "stopped"},
-		{"windows previous cleanup failure", true, 42, "failed"},
-		{"android previous failure", false, 0, "failed"},
-	} {
-		t.Run(test.name, func(t *testing.T) {
-			root := t.TempDir()
-			t.Setenv("NETPROXY_STATE_DIR", filepath.Join(root, "runtime", "state"))
-			options := NewOptions(root)
-			if test.windows {
-				options.Platform = platform.Windows
-			}
-			if err := os.MkdirAll(options.CatalogRoot, 0700); err != nil {
-				t.Fatal(err)
-			}
-			if err := WriteServiceState(options.StateFile, "failed", test.pid, 0, 0, "previous error"); err != nil {
-				t.Fatal(err)
-			}
-			if err := InitializeHost(t.Context(), options, ""); err != nil {
-				t.Fatal(err)
-			}
-			got, err := ReadServiceState(options.StateFile)
-			if err != nil || got.State != test.want {
-				t.Fatalf("state=%+v, err=%v; want %s", got, err, test.want)
-			}
-			if test.want == "stopped" && (got.Error != "" || got.PID != 0) {
-				t.Fatalf("old start error survived: %+v", got)
-			}
-		})
+func TestAndroidPreservesPreviousCoreFailure(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("NETPROXY_STATE_DIR", filepath.Join(root, "runtime", "state"))
+	options := NewOptions(root)
+	if err := os.MkdirAll(options.CatalogRoot, 0700); err != nil {
+		t.Fatal(err)
 	}
-}
-
-func TestDesktopBootRespectsAutoStartAfterFailure(t *testing.T) {
-	for _, target := range []platform.OS{platform.Windows, platform.Linux} {
-		t.Run(string(target), func(t *testing.T) {
-			root := t.TempDir()
-			t.Setenv("NETPROXY_STATE_DIR", filepath.Join(root, "runtime", "state"))
-			options := NewOptions(root)
-			options.Platform = target
-			if err := os.MkdirAll(options.CatalogRoot, 0700); err != nil {
-				t.Fatal(err)
-			}
-			if err := os.MkdirAll(filepath.Dir(options.HostConfig), 0700); err != nil {
-				t.Fatal(err)
-			}
-			for _, enabled := range []bool{false, true} {
-				if err := WriteServiceState(options.StateFile, "failed", 0, 0, 0, "previous error"); err != nil {
-					t.Fatal(err)
-				}
-				content := fmt.Sprintf(`{"auto_start":%t}`, enabled)
-				if err := os.WriteFile(options.HostConfig, []byte(content), 0600); err != nil {
-					t.Fatal(err)
-				}
-				// 故意不提供内核和入站配置，只有启用时才应尝试启动并报告错误。
-				err := InitializeHost(t.Context(), options, "boot")
-				if (err != nil) != enabled {
-					t.Fatalf("auto_start=%v: %v", enabled, err)
-				}
-			}
-		})
+	if err := WriteServiceState(options.StateFile, "failed", 0, 0, 0, "previous error"); err != nil {
+		t.Fatal(err)
+	}
+	if err := InitializeHost(t.Context(), options, ""); err != nil {
+		t.Fatal(err)
+	}
+	got, err := ReadServiceState(options.StateFile)
+	if err != nil || got.State != "failed" {
+		t.Fatalf("state=%+v, err=%v; want failed", got, err)
 	}
 }
 

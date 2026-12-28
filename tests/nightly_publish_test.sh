@@ -33,10 +33,10 @@ case "$1" in
     fi
     printf '%s\n' "$2:$3" >> "$CALLS"
     case "$2" in
-      upload) test "$4" = NetProxy_v8.9.0_1195_android_arm64.zip && test "$5" = NetProxy_v8.9.0_1195_windows_x64.msi && test "$6" = NetProxy_v8.9.0_1195_linux_amd64.deb && test "$7" = NetProxy_v8.9.0_1195_linux_amd64.rpm && test "$8" = NetProxy_v8.9.0_1195_android_arm64_lite.zip && test "$9" = NetProxy_v8.9.0_1195_windows_x64_lite.msi && test "${10}" = NetProxy_v8.9.0_1195_linux_amd64_lite.deb && test "${11}" = NetProxy_v8.9.0_1195_linux_amd64_lite.rpm && test "${12}" = --clobber && test "$SCENARIO" != upload_failed ;;
-      delete-asset) test "$4" = NetProxy_v9.0.0_1193_android_arm64_lite.zip || test "$4" = NetProxy_v8.9.0_1192.zip || test "$4" = NetProxy_v9.0.0_1193_android_arm64.zip || test "$4" = NetProxy_v9.0.0-alpha.1_1192_windows_x64.msi || test "$4" = NetProxy_v9.0.0-alpha.5_1192_linux_amd64.deb || test "$4" = NetProxy_v9.0.0-alpha.5_1192_linux_amd64.rpm ;;
+      upload) test "$4" = "$MODULE" && test "$5" = --clobber && test "$6" = --repo && test "$#" -eq 7 && test "$SCENARIO" != upload_failed ;;
+      delete-asset) case "$4" in NetProxy_v8.9.0_1195_android_arm64_lite.zip|NetProxy_v9.0.0_1193_android_arm64_lite.zip|NetProxy_v8.9.0_1192.zip|NetProxy_v9.0.0_1193_android_arm64.zip) ;; *) exit 1 ;; esac ;;
       edit) test "$SCENARIO" != edit_failed ;;
-      create) test "$4" = --target && test "$5" = "$GITHUB_SHA" && test "$6" = --prerelease && test "${14}" = NetProxy_v8.9.0_1195_android_arm64.zip && test "${15}" = NetProxy_v8.9.0_1195_windows_x64.msi && test "${16}" = NetProxy_v8.9.0_1195_linux_amd64.deb && test "${17}" = NetProxy_v8.9.0_1195_linux_amd64.rpm && test "${18}" = NetProxy_v8.9.0_1195_android_arm64_lite.zip && test "${21}" = NetProxy_v8.9.0_1195_linux_amd64_lite.rpm && test "${22}" = update.json && test "${23}" = update-lite.json ;;
+      create) test "$4" = --target && test "$5" = "$GITHUB_SHA" && test "$6" = --prerelease && test "${14}" = "$MODULE" && test "${15}" = update.json && test "${16}" = update-lite.json && test "$#" -eq 16 ;;
       *) exit 2 ;;
     esac
     ;;
@@ -53,30 +53,21 @@ EOF
 chmod +x "$TMP/gh" "$TMP/git"
 cd "$TMP"
 module=NetProxy_v8.9.0_1195_android_arm64.zip
-windows=NetProxy_v8.9.0_1195_windows_x64.msi
-linux=NetProxy_v8.9.0_1195_linux_amd64.deb
-echo fixture > "$linux"
-echo fixture > "${linux%.deb}.rpm"
-echo fixture > "$windows"
+export MODULE="$module"
 echo fixture > "$module"
 echo notes > notes.md
-for file in "$module" "$windows" "$linux" "${linux%.deb}.rpm"; do
-  cp "$file" "${file%.*}_lite.${file##*.}"
-done
 packages="$ROOT/.github/scripts/release-packages.sh"
-for file in NetProxy_v8.9.0_1195_*; do
-  cp "$file" "NetProxy_v8.9.0-alpha.1_${file#NetProxy_v8.9.0_}"
-done
+cp "$module" NetProxy_v8.9.0-alpha.1_1195_android_arm64.zip
 sh "$packages" NetProxy_v8.9.0-alpha.1_1195_android_arm64.zip v8.9.0-alpha.1 > files
 test ! -e update.json
 test ! -e update-lite.json
 sh "$packages" "$module" v8.9.0 > files
-[ "$(wc -l < files)" -eq 8 ]
-grep -Fq 'download/v8.9.0/NetProxy_v8.9.0_1195_android_arm64_lite.zip' update-lite.json
+[ "$(cat files)" = "$module" ]
+cmp update.json update-lite.json
 grep -Fq 'download/v8.9.0/NetProxy_v8.9.0_1195_android_arm64.zip' update.json
-mv "${windows%.msi}_lite.msi" missing
+mv "$module" missing
 if sh "$packages" "$module" nightly >/dev/null 2>&1; then exit 1; fi
-mv missing "${windows%.msi}_lite.msi"
+mv missing "$module"
 
 # 参数: 场景、预期退出码、预期执行记录
 # 返回: 执行结果及顺序与预期相同则返回 0
@@ -90,7 +81,7 @@ check_publish() {
   test "$result" -eq "$expected_code"
   printf '%s\n' "$expected_calls" > expected
   diff -u expected "$CALLS"
-  grep -Fq '/nightly/NetProxy_v8.9.0_1195_android_arm64_lite.zip' update-lite.json
+  cmp update.json update-lite.json
   grep -Fq '"version":"Module v8.9.0","versionCode":1195,"zipUrl":"https://github.com/example/netproxy/releases/download/nightly/NetProxy_v8.9.0_1195_android_arm64.zip"' update.json
 }
 
@@ -100,15 +91,13 @@ finish='manifest
 edit:nightly
 delete-asset:nightly
 delete-asset:nightly
-delete-asset:nightly
-delete-asset:nightly
-delete-asset:nightly
 delete-asset:nightly'
 
 check_publish existing 0 "$upload
 $finish"
 check_publish same_commit 0 "$upload
-$finish"
+$finish
+delete-asset:nightly"
 check_publish upload_failed 1 "$upload"
 check_publish manifest_failed 1 "$upload
 manifest"

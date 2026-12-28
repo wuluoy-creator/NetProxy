@@ -1,18 +1,15 @@
 # TUN 原生参数
 
-三个平台都默认使用 TUN。配置在 `config/singbox/inbound.json` 的 `tun` 对象里。保留 `type: "tun"`、`tag: "netproxy-in"` 和 `auto_route: true`。
+模块默认使用 TUN。配置在 `config/singbox/inbound.json` 的 `tun` 对象里。保留 `type: "tun"`、`tag: "netproxy-in"` 和 `auto_route: true`。
 
 ## 默认参数
 
-- **Android**：接口 `netproxy`，`include_interface` 默认只有 `lo`，`strict_route` 由内核决定。
-- **Windows**：接口 `NetProxy`，开启 `strict_route`，不支持 `auto_redirect`。
-- **Linux**：接口 `netproxy`，开启 `strict_route`。
+接口 `netproxy`，`include_interface` 默认只有 `lo`，`strict_route` 由内核决定。
 
-三端默认同时接管 IPv4 和 IPv6，地址为 `172.19.0.1/30` 和 `fdfe:dcba:9876::1/126`，`dns_mode` 为 `hijack`。接管 IPv6 不会改变「仅 IPv4」的默认 [DNS 解析策略](/config/singbox)。
+默认同时接管 IPv4 和 IPv6，地址为 `172.19.0.1/30` 和 `fdfe:dcba:9876::1/126`，`dns_mode` 为 `hijack`。接管 IPv6 不会改变「仅 IPv4」的默认 [DNS 解析策略](/config/singbox)。
 
-Android 和 Linux 默认仅通过自动路由接管流量，**自动重定向**（`auto_redirect`）默认关闭。可在 **设置 → 入站设置 → TUN 入站** 中手动开启。启用后，配置防火墙规则可能增加启动耗时，也可能改变绑定接口的应用和共享网络的接管行为。覆盖升级保留原设置。
+默认仅通过自动路由接管流量，**自动重定向**（`auto_redirect`）默认关闭。可在 **设置 → 入站设置 → TUN 入站** 中手动开启。启用后，配置防火墙规则可能增加启动耗时，也可能改变绑定接口的应用和共享网络的接管行为。覆盖升级保留原设置。
 
-Windows 和 Linux 可编辑的字段以后台返回的 `capabilities.tun_fields` 为准。
 
 ## 常用范围
 
@@ -30,6 +27,6 @@ Windows 和 Linux 可编辑的字段以后台返回的 `capabilities.tun_fields`
 
 - 默认 `route.auto_detect_interface: true` 用来避免出口回环。修改时需提供有效的出口绑定。
 - 自动重定向与非零 `routing_mark` 或 `default_mark` 可能冲突。端口绕过使用主配置的 `action: "bypass"` 预匹配规则，放在会终止预匹配的 `sniff` 等规则之前，不是 TUN 入站字段。
-- 保存通过但无法启动时，检查系统的 TUN 与路由支持。Android 自动重定向还要检查 iptables/ip6tables 和 NFQUEUE，Linux 检查 nftables。到 **设置 → 日志** 对照启动时间排查。
+- 保存通过但无法启动时，检查系统的 TUN 与路由支持。Android 自动重定向还要检查 iptables/ip6tables 和 NFQUEUE。到 **设置 → 日志** 对照启动时间排查。
 
 切换方式和应用筛选见[入站配置](/config/inbound)。

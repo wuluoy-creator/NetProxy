@@ -1,5 +1,5 @@
 name: 构建模块内容
-description: 验证并构建原生组件，生成等待追加管理器的 XZ 模块内容
+description: 验证并构建原生组件，生成等待追加 DEX 与 Web 面板的 XZ 模块内容
 
 inputs:
   verify-only:
@@ -57,7 +57,7 @@ runs:
       run: |
         set -euo pipefail
         core="$RUNNER_TEMP/sing-box-host"
-        node .github/scripts/build-core.mjs linux "$core"
+        node .github/scripts/build-core.mjs host-test "$core"
         "$core" version
         echo "NETPROXY_TEST_SINGBOX=$core" >> "$GITHUB_ENV"
 
@@ -102,6 +102,5 @@ runs:
         stage="$(mktemp -d "$RUNNER_TEMP/android-package.XXXXXX")"
         cp -a src/packaging/android/. "$stage/"
         cp -a src/defaults "$stage/defaults"
-        rm "$stage/defaults/inbound/windows.json" "$stage/defaults/inbound/linux.json"
         sed -i "s/^version=.*/version=v$(cat VERSION)/;s/^versionCode=.*/versionCode=$COMMIT_COUNT/" "$stage/module.prop"
         sh .github/scripts/package-module.sh "$stage" "$GITHUB_WORKSPACE" "$MODULE_NAME"

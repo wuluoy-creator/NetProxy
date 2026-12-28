@@ -84,7 +84,7 @@ func (s *Server) applyConfigContent(ctx context.Context, r *http.Request, valida
 		if !*input.Reset || (target != "inbound" && target != "singbox/config.json" && target != "netproxy/wifi") {
 			return contract.Result{}, invalid("该操作只支持重置主配置、入站或 Wi-Fi")
 		}
-		content, err = host.DefaultConfig(paths.New(s.options.InstallRoot).Defaults(), s.options.Platform, target)
+		content, err = host.DefaultConfig(paths.New(s.options.InstallRoot).Defaults(), target)
 		if err != nil {
 			return contract.Result{}, err
 		}

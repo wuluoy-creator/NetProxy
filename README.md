@@ -5,8 +5,8 @@
 <h1 align="center">NetProxy</h1>
 
 <p align="center">
-  <strong>基于 sing-box 的跨平台透明代理工具</strong><br>
-  Android · Windows · Linux · Web
+  <strong>基于 sing-box 的 Android 透明代理模块</strong><br>
+  Android Root · Web
 </p>
 
 <p align="center">
@@ -33,17 +33,11 @@
 
 ---
 
-NetProxy 是基于 sing-box 的跨平台透明代理工具。通过本机管理器或 [Web 面板](https://netproxy.store/panel/) 切换节点、设置分流、查看流量。
+NetProxy 是基于 sing-box 的 Android 透明代理模块。通过模块内置 WebUI 或 [在线 Web 面板](https://netproxy.store/panel/) 切换节点、设置分流、查看流量。
 
 ## 下载与安装
 
-从 [GitHub Releases](https://github.com/NetProxy-Project/NetProxy/releases/latest) 下载对应平台的安装包。**完整版**附带原生管理器，**Lite**（扩展名前带 `_lite`）不附带。两版使用相同的后台和 sing-box，安装后均可在本机浏览器打开 `http://127.0.0.1:9090/`。
-
-| 平台 | 完整版文件名后缀 | 安装方式 |
-| --- | --- | --- |
-| [Android](https://www.netproxy.store/guide/installation#android) | `_android_arm64.zip` | 用 Magisk、KernelSU 或 APatch 安装模块 |
-| [Windows](https://www.netproxy.store/guide/installation#windows) | `_windows_x64.msi` | 运行安装程序，按提示授权 |
-| [Linux](https://www.netproxy.store/guide/installation#linux) | `_linux_amd64.deb` / `_linux_amd64.rpm` | 用 apt 或 dnf 安装 |
+从 [GitHub Releases](https://github.com/NetProxy-Project/NetProxy/releases/latest) 下载 `_android_arm64.zip`，使用 Magisk、KernelSU 或 APatch [安装模块](https://www.netproxy.store/guide/installation#android)。在模块入口打开内置 WebUI，或在手机浏览器访问 `http://127.0.0.1:9090/`。其他设备可以通过浏览器管理 Android 模块，不会接管该设备的流量。
 
 官方正式版和测试版均启用[设备与活跃统计](https://www.netproxy.store/privacy)，不提供关闭开关。升级前请查看[更新与备份](https://www.netproxy.store/guide/maintenance)。
 
@@ -54,12 +48,6 @@ NetProxy 是基于 sing-box 的跨平台透明代理工具。通过本机管理�
 3. 在 **仪表盘** 启动服务。访问一个网站，在 **请求** 里查看实际出站。
 
 默认使用 TUN。管理地址为 `http://127.0.0.1:9090`，初始密钥为 `NETPROXY`。这是公开默认值；[跨设备管理](https://www.netproxy.store/config/http-api)前请先更换密钥，勿将管理端口暴露到公网。
-
-## 界面预览
-
-<div align="center">
-  <img src="https://raw.githubusercontent.com/NetProxy-Project/NetProxy/main/docs/public/Screenshot.jpg" width="100%" alt="NetProxy 桌面端仪表盘和 Android 代理页" />
-</div>
 
 ## 常用文档
 
@@ -81,12 +69,10 @@ NetProxy 是基于 sing-box 的跨平台透明代理工具。通过本机管理�
 ```text
 VERSION                    全平台版本号
 src/defaults/              默认配置与规则
-src/packaging/             Android、Windows、Linux 安装包
+src/packaging/             Android Root 模块
 src/netproxyd/              Go 后台服务
-src/manager/shared/         多端共用的管理界面
-src/manager/android/        Android 应用
+src/manager/shared/         Web 界面与业务逻辑
 src/manager/web/            Web 面板
-src/manager/desktop/        Windows 与 Linux 应用
 docs/                       使用文档站
 tests/                      自动化测试
 ```

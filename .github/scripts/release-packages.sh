@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# 功能: 按同一版本与构建号核对全部安装包，输出精确文件名并生成 Android 更新清单。
+# 功能: 按版本与构建号核对模块包，输出精确文件名并生成更新清单。
 # 用法: release-packages.sh <完整版模块包> <发布标签>
 set -eu
 base=${1%_android_arm64.zip}
@@ -15,17 +15,10 @@ else
   test "$version" = "$tag"
   changelog="https://raw.githubusercontent.com/$repo/refs/heads/main/docs/changelog.md"
 fi
-for variant in '' _lite; do
-  for target in android_arm64.zip windows_x64.msi linux_amd64.deb linux_amd64.rpm; do
-    file="${base}_${target%.*}$variant.${target##*.}"
-    test -s "$file" || { echo "缺少安装包: $file" >&2; exit 1; }
-    printf '%s\n' "$file"
-  done
-done
+test -s "$1" || { echo "缺少模块包: $1" >&2; exit 1; }
+printf '%s\n' "$1"
 case "$tag" in *-*) exit 0 ;; esac
-for variant in '' _lite; do
-  manifest=update.json
-  if [ -n "$variant" ]; then manifest=update-lite.json; fi
-  printf '{"version":"Module %s","versionCode":%s,"zipUrl":"https://github.com/%s/releases/download/%s/%s_android_arm64%s.zip","changelog":"%s"}\n' \
-    "$version" "${base##*_}" "$repo" "$tag" "$base" "$variant" "$changelog" > "$manifest"
-done
+printf '{"version":"Module %s","versionCode":%s,"zipUrl":"https://github.com/%s/releases/download/%s/%s","changelog":"%s"}\n' \
+  "$version" "${base##*_}" "$repo" "$tag" "$1" "$changelog" > update.json
+# 旧 Lite 的 module.prop 仍使用原入口，新旧清单指向同一个 ZIP。
+cp update.json update-lite.json

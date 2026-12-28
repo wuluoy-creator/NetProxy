@@ -1,15 +1,13 @@
 # 架构说明
 
-Android、Windows、Linux 与 Web 管理器共用页面、业务逻辑和 API 客户端。本文说明共享代码与平台适配的边界，后台接口以 [OpenAPI](../../docs/public/openapi.json) 为准。
+Web 面板使用 Kotlin、Compose 和 Miuix 管理 Android 模块，后台契约以 [OpenAPI](../../docs/public/openapi.json) 为准。
 
 跨组件事实源、Catalog、Provider、sing-box 运行时与发布边界见仓库根目录的 [ARCHITECTURE.md](../../ARCHITECTURE.md)，自动化编码约束见 [AGENTS.md](../../AGENTS.md)。
 
 ## 设计目标
 
 - 共享层负责业务交互、导航与状态呈现。各平台入口只组合依赖及适配系统能力。
-- 更新通道保存在本地，`/updates/latest` 默认查询正式版，`?channel=nightly` 查询测试版。只提示更高构建号的版本，切换通道不触发安装。仅原生客户端可在用户确认后下载本机安装包，独立从官方 GitHub Release 核对通道、版本、构建号、平台、大小和 SHA-256（测试版固定标签 `nightly`，文件名用实际版本），不使用宿主返回的 URL 或管理 API 凭据。桌面交给系统安装器，不增加远程安装 API。
-- Windows 应用内更新通过 `runas` 启动系统 `msiexec.exe`。管理器不提权，授权取消时不退出。升级时仅由新 MSI 检查管理器占用，旧包的嵌套卸载跳过重复检查。
-- Android 10 起，先通过 MediaStore 将已校验的模块 ZIP 发布到下载目录，再在前台交给 KernelSU、APatch（`ACTION_VIEW`）或 Magisk（`com.topjohnwu.magisk.intent.FLASH`）。安装器在自己的任务中打开，避免替换 APK 时随管理器一起关闭。只向指定接收方临时授予该文件的读取权限，多目标用系统选择器。跳转不代表安装成功，取消或无法跳转时仍可手动安装。
+- 更新通道保存在本地；`/updates/latest` 默认查询正式版，`?channel=nightly` 查询测试版，只提示更高构建号。确认后打开发布页，不从浏览器安装。
 - 节点、订阅、服务与配置由所连接的 `netproxyd` 管理。
 - 页面不直接读写 `/data/adb`，也不通过 PID 猜测服务状态。
 - 所有后台业务通过 HTTP API，管理器不申请 Root、不执行 Shell。
@@ -31,11 +29,11 @@ Go Worker HTTP API
 
 ### `core`
 
-仪表盘、代理、资源、设置及其子页位于 `shared/src/commonMain`，各平台共用页面、ViewModel、API 客户端及 SSE 快照。JSON 编辑器也在共享层，包括画布、高亮、查找、补全、内置 Schema 加载、校验及配置保存。`jvmCommonMain` 复用 Android 与桌面端的 OkHttp、响应解码、节点文件读取与十进制校验。`skikoMain` 复用浏览器与桌面端的着色器、图标、组合输入、诊断下载及会话生命周期。Android 保留原生输入连接、文件导入和凭据存储；Web 使用 ComposeViewport、浏览器输入会话、文件选择和 Fetch。管理器通过 API 读取宿主的应用、图标和网卡候选，不枚举客户端网卡。受管 TUN 的表单、JSON 补全与校验共同使用宿主声明的 `tun_fields`。外观偏好共用 JSON 格式，存储介质按平台选择，诊断包通过同一脱敏 API 生成，下载及系统分享由平台处理。
+仪表盘、代理、资源、设置及其子页位于 `shared/src/commonMain`。JSON 编辑器也在共享层；`skikoMain` 和 `wasmJsMain` 提供浏览器图像、输入、文件选择和 Fetch 适配。
 
-应用图标原图位于 `shared/artwork`，由 Android 资源集、桌面打包与 Skiko 资源任务共用。
+应用图标原图位于 `shared/artwork`，由 Web 资源任务打包。
 
-主导航的目的地、Pager 行为、图标和页面由各平台共享，代理页面布局偏好分别持久化在 Android 应用存储、桌面用户偏好和浏览器本地存储。关于页共用着色器源码、颜色、动画、滚动淡出与链接文案；Android 用 RuntimeShader、Web 用 Skiko 绘制同一效果。
+导航由共享界面实现，布局偏好保存在浏览器中。关于页使用 Skiko 绘制着色器效果。
 
 窗口适配基于界面缩放前的实际 dp：宽度至少 840 dp，或宽度至少 600 dp 且高宽比小于 1.2 时使用宽屏导航；达到 1200 dp 默认展开侧栏。宽屏主页面使用 MIUIX GlassNavigationRail，共用 760 dp 内容宽度上限；顶部胶囊与应用栏共用一行，展开侧栏后恢复页标题。宽屏玻璃侧栏浮在全窗口路由上方，只有各页的前景内容避让侧栏，背景和过渡贯穿窗口。普通子页打开时侧栏仍可用，但不高亮主页面。策略组、订阅、节点和 JSON 编辑器也复用这个布局。保存期间阻止侧栏切页；JSON 编辑器使用导航旁的全部工作宽度，通过侧栏离开时仍检查未保存改动。缩放窗口不重建 NavDisplay 返回栈。
 
@@ -85,14 +83,14 @@ feature/<name>/
 - Repository 负责命令组合与模块响应映射，不保存 Compose 状态。
 - `AppContainer` 只在应用入口创建长期依赖，不提供运行时服务定位。
 - Miuix Nav 条目拥有自己的 ViewModelStore；列表、详情和编辑页面使用独立 ViewModel。
-- `NetProxyApp` 统一声明三端的主题、导航、连接状态与保存失败通知。`ManagerHomePager` 负责主分页和底栏，宽屏由 `ManagerWindowLayout` 承载同一导航栈。仪表盘状态只在仪表盘收集。
+- `NetProxyApp` 声明面板的主题、导航、连接状态与保存失败通知。`ManagerHomePager` 负责主分页和底栏，宽屏由 `ManagerWindowLayout` 承载同一导航栈。仪表盘状态只在仪表盘收集。
 - `HostAccessViewModel` 在应用入口检查模块 HTTP 可连接性与凭据有效性，启动与恢复前台共用同一状态，检查在途时不清空上次结果。未确认可用时主导航只保留仪表盘和设置，主题与关于可独立使用；模块路由由 `HostPage` 统一阻止无效读取，并保存编辑器的可恢复状态。分页保存目的地身份，不保存会随权限变化失效的索引。
 - 首次读取失败使用 `ContentStatus` 在 Scaffold 内容区居中展示，不作为空列表或默认配置；后续读取失败保留已加载内容和草稿。日志按服务/核心分别持有加载与错误状态，不让另一页成功读取清除本页失败。
-- 仪表盘快照合并放在纯 Kotlin reducer 中，处理器占用只用同一核心的两次有效计数计算。三端直接显示模块返回的核心内存百分比，缺少采样不显示数值。三端统一使用连接握手返回的内网地址，不额外轮询或从 API URL 推断。
+- 仪表盘快照合并放在纯 Kotlin reducer 中，处理器占用只用同一核心的两次有效计数计算。直接显示模块返回的核心内存百分比，缺少采样不显示数值。统一使用连接握手返回的内网地址，不额外轮询或从 API URL 推断。
 
 ## HTTP 契约
 
-三端都按完整 JSON 信封解码：
+面板按完整 JSON 信封解码：
 
 ```json
 {
@@ -116,31 +114,26 @@ feature/<name>/
 
 ## 安全边界
 
-- 应用数据禁止系统云备份。
-- FileProvider 只共享 `cache/reports/` 下的诊断包。
-- Android 和桌面端只连接数字回环 HTTP 地址，禁用代理。Web 连接用户指定的 HTTP(S) 地址，浏览器只保存验证通过的地址，密钥仅在页面会话内存中保存。两端均禁止重定向。
+- Web 连接用户指定的 HTTP(S) 地址，只保存验证通过的地址，密钥仅在页面会话内存中保存。拒绝重定向。
 - Web 切换设备先校验新连接，再替换传输对象、事件订阅及页面状态。前台恢复不抢占用户重连。跨设备的 HTTP 连接没有传输加密，仅用于可信网络。
-- Android 和桌面端复用 `LocalHostEnvironment` 探测与重连。首次使用默认地址和密钥，用户输入的地址和密钥仅在 `GET /api/v1/info` 验证通过后保存。Android 使用应用私有、不可备份的目录，桌面端使用当前用户偏好设置；明文 HTTP 不验证服务端身份。
 - API 连接和服务配置分离。客户端连接弹窗不修改服务器；服务端底部面板按 `netproxy/api` 的 revision 提交配置，保留未编辑字段。保存成功后只验证新连接，不重发配置。远端关闭局域网访问时不会改连当前浏览器的回环地址。
 - `src/netproxyd/android-platform/` 只依赖 Android 框架，复用此工程的 `:android-platform:assembleDex` 构建任务。产物 `bin/android-platform.dex` 随模块打包，由 Go 按需启动，不属于管理器 APK，也不是常驻服务。
-- Android 快捷磁贴与界面共用服务仓库和 API 连接。仅唤起磁贴时不创建界面工厂、日志仓库和主题偏好。
 - 设置中的「网络活动」由共享层 `feature/activity` 实现。请求页仅可见时订阅 `connections`，在本地按状态、搜索词和排序方式展示，不自行持久化。统计页在右上角菜单中单选开启或关闭统计，通过 `ConfigRepository` 保存 `netproxy/traffic_statistics` 分区；通过 `/traffic/usage` 按服务端本地日期查询，只有当前周期且开启记录时才定时刷新。四端都不直接访问内核控制接口。
-- 应用代理和搜索共用应用清单及可见项图标加载。Android 按用户和包名匹配，桌面按进程名匹配并补回已保存但未运行的项。桌面图标由宿主按需提取；Android 一次 DEX 查询全部用户并准备固定 128px 的 PNG；图标键包含用户、应用版本与资源配置。Android 应用查询串行，完成全部用户后统一清理缓存。滚动只请求可见项缺少的 PNG，显示尺寸变化只缩放，管理器有界并发解码并复用内存图片；刷新清单不清空已显示图标。
+- 应用代理和搜索共用宿主返回的应用清单，按用户和包名匹配。滚动时只加载可见项缺少的 PNG；刷新清单不清空已展示图标。
 - 日志与诊断包的敏感信息脱敏由模块统一完成，Android 端不重复实现另一套规则。
 - 发布签名、订阅地址、节点凭据和设备日志不得进入仓库。
 
 ## 测试策略
 
 - `NetProxyApiClientTest` 固定 HTTP JSON 与错误语义。
-- 纯逻辑测试放在 `shared/src/commonTest`，由 Android 宿主与桌面 JVM 执行，并检查 Wasm 编译。依赖文件、MockWebServer 或平台 API 的测试保留在对应源集。
-- 模块 API 连接、文件分享、快捷设置磁贴和多用户应用枚举使用真机验证。
+- 纯逻辑测试在 `shared/src/commonTest`，Wasm 专用测试在 `shared/src/wasmJsTest`。
+- 模块安装、热更新、模块命令和多用户应用枚举在 Android 真机验证。
 - 每次提交至少运行：
 
 ```bash
-./gradlew :android:testDebugUnitTest :shared:testAndroidHostTest :web:compileKotlinWasmJs :shared:compileTestKotlinWasmJs :shared:desktopTest :desktop:compileKotlinDesktop :android:lintDebug :android:assembleDebug
+./gradlew :shared:compileTestKotlinWasmJs :web:wasmJsBrowserDistribution :android-platform:assembleDex
 ```
 
-发布前额外运行 `:android:assembleRelease :android-platform:assembleDex :web:wasmJsBrowserDistribution`。
 
 ## 扩展原则
 

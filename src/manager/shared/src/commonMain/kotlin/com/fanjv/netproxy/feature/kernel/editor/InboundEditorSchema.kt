@@ -18,12 +18,7 @@ fun editorSchema(root: JsonObject, documentId: String, capabilities: HostCapabil
             it.jsonObject["properties"]?.jsonObject?.get("type")?.jsonObject?.get("const") == JsonPrimitive(type)
         }
         check(index >= 0) { "内置 Schema 缺少 $type 入站" }
-        val allowed = capabilities?.tunFields
-        val native = if (type == "tun" && allowed != null) {
-            val variant = variants[index].jsonObject
-            val fields = variant.getValue("properties").jsonObject.filterKeys { it in allowed }
-            JsonObject(variant + ("properties" to JsonObject(fields)))
-        } else buildJsonObject { put("\$ref", "#/\$defs/Inbound/oneOf/$index") }
+        val native = buildJsonObject { put("\$ref", "#/\$defs/Inbound/oneOf/$index") }
         return buildJsonObject {
             put("allOf", JsonArray(listOf(
                 native,
@@ -69,7 +64,7 @@ fun editorSchema(root: JsonObject, documentId: String, capabilities: HostCapabil
                     put("type", "array")
                     put("items", buildJsonObject {
                         put("type", "string")
-                        if (capabilities?.processProxy != true) put("pattern", "^[0-9]+:[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)*$")
+                        put("pattern", "^[0-9]+:[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)*$")
                     })
                 })
             })
@@ -85,12 +80,11 @@ fun editorSchema(root: JsonObject, documentId: String, capabilities: HostCapabil
         capabilities?.appProxy == false -> listOf("backend", "ebpf", "tun")
         else -> properties.keys.toList()
     }
-    val editable = if (capabilities?.processProxy == true && documentId == "inbound") fields + "app" else fields
-    require(editable.all { it in properties })
+    require(fields.all { it in properties })
     return buildJsonObject {
         put("\$defs", definitions)
         put("type", "object")
-        put("properties", JsonObject(properties.filterKeys { it in editable }))
+        put("properties", JsonObject(properties.filterKeys { it in fields }))
         put("required", JsonArray(fields.map(::JsonPrimitive)))
         put("additionalProperties", false)
     }

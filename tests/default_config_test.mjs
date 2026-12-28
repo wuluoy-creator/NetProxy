@@ -145,16 +145,11 @@ test('eBPF 默认绕过引用与上游和静态规则一致', () => {
   for (const tag of [...localBypass, ...sharedBypass]) assert.ok(tags.includes(tag), `${tag} 未在静态配置声明`)
 })
 
-test('三端 TUN 与 eBPF 本机、共享网络默认接管 IPv6，默认不开启共享', () => {
-  for (const platform of ['android', 'windows', 'linux']) {
-    const inbound = readJSON(`src/defaults/inbound/${platform}.json`)
-    if (platform !== 'windows') {
-      assert.equal(inbound.ebpf.local.ipv6, true)
-      assert.equal(inbound.ebpf.shared.ipv6, true)
-      assert.equal(inbound.ebpf.shared.enabled, false)
-    }
-    assert.deepEqual(inbound.tun.address, ['172.19.0.1/30', 'fdfe:dcba:9876::1/126'])
-  }
+test('Android TUN 与 eBPF 默认接管 IPv6，不默认接管共享网络', () => {
+  assert.equal(managed.ebpf.local.ipv6, true)
+  assert.equal(managed.ebpf.shared.ipv6, true)
+  assert.equal(managed.ebpf.shared.enabled, false)
+  assert.deepEqual(managed.tun.address, ['172.19.0.1/30', 'fdfe:dcba:9876::1/126'])
 })
 
 test('受管入站默认选择 TUN，保留备用 eBPF 参数及关闭共享偏好', () => {

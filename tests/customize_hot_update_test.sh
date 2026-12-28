@@ -268,51 +268,6 @@ test_service_failures() (
   ! grep -q '^resume$' "$CALL_LOG"
 )
 
-test_manager_install() (
-  reset_modules
-  INSTALL_TMP="$WORKDIR/install"
-  mkdir -p "$INSTALL_TMP"
-  pm() {
-    printf 'pm %s\n' "$*" >> "$CALL_LOG"
-    [ "$1" = install ] && [ "$2" = -r ] || return 1
-    if [ "${MANAGER_INSTALL_EXIT:-0}" != 0 ]; then
-      printf 'Failure [INSTALL_FAILED_UPDATE_INCOMPATIBLE]' >&2
-      return "$MANAGER_INSTALL_EXIT"
-    fi
-  }
-  dumpsys() { printf 'unexpected dumpsys call\n' >> "$CALL_LOG"; return 1; }
-  if install_bundled_manager > "$WORKDIR/manager"; then exit 1; fi
-  grep -Fq '安装包缺少 NetProxy 管理器 APK' "$WORKDIR/manager"
-  [ ! -s "$CALL_LOG" ]
-  : > "$STAGE/NetProxy.apk"
-  if install_bundled_manager > "$WORKDIR/manager"; then exit 1; fi
-  printf 'manager fixture\n' > "$STAGE/NetProxy.apk"
-  install_bundled_manager > "$WORKDIR/manager"
-  [ ! -e "$STAGE/NetProxy.apk" ]
-  grep -Fxq "pm install -r $STAGE/NetProxy.apk" "$CALL_LOG"
-  [ "$(wc -l < "$CALL_LOG")" -eq 1 ]
-  grep -Fq '管理器安装成功' "$WORKDIR/manager"
-  assert_module "$USER_HOME/config/netproxy.json" current
-  # 重复安装仍直接调用覆盖安装，不读取已安装版本或自动跳过。
-  : > "$CALL_LOG"
-  printf 'manager fixture\n' > "$STAGE/NetProxy.apk"
-  install_bundled_manager > "$WORKDIR/manager"
-  printf 'manager fixture\n' > "$STAGE/NetProxy.apk"
-  install_bundled_manager > "$WORKDIR/manager"
-  [ "$(wc -l < "$CALL_LOG")" -eq 2 ]
-  MANAGER_INSTALL_EXIT=1
-  printf 'manager fixture\n' > "$STAGE/NetProxy.apk"
-  install_bundled_manager > "$WORKDIR/manager"
-  grep -Fq '管理器安装失败' "$WORKDIR/manager"
-  grep -Fq 'INSTALL_FAILED_UPDATE_INCOMPATIBLE' "$WORKDIR/manager"
-  grep -Fq '保留原应用并继续安装模块' "$WORKDIR/manager"
-  [ ! -e "$STAGE/NetProxy.apk" ]
-  printf 'manager fixture\n' > "$STAGE/NetProxy.apk"
-  rm() { return 1; }
-  if install_bundled_manager > "$WORKDIR/manager"; then exit 1; fi
-  [ -f "$STAGE/NetProxy.apk" ]
-)
-
 test_hot_update() (
   command -v flock >/dev/null 2>&1 || exit 0
   for mode in preserve fresh; do
@@ -564,17 +519,16 @@ test_installer_entrypoints() (
   }
 
   # 参数: $1 安装成功后的生效提示。
-  # 返回: 0=首装与升级均只输出版本、管理器结果、配置检查与生效提示。
+  # 返回: 0=首装与升级均输出版本、配置检查、Web 入口与生效提示。
   assert_install_output() {
     [ "$(cat "$WORKDIR/install-output")" = "$(printf '%s\n' \
-      '- NetProxy package' '- 正在校验配置' '- 管理器安装成功' "- $1")" ]
+      '- NetProxy package' '- 正在校验配置' '- 本机 Web 面板默认地址：http://127.0.0.1:9090/' "- $1")" ]
   }
 
   reset_modules
   FIXTURE="$WORKDIR/package"
   export FIXTURE
   cp -a "$STAGE" "$FIXTURE"
-  printf 'manager fixture\n' > "$FIXTURE/NetProxy.apk"
   rm -rf "$LIVE" "$STAGE" "$USER_HOME"
   mkdir -p "$STAGE"
   BOOTMODE=false
@@ -628,24 +582,22 @@ test_installer_entrypoints() (
   [ "$(cat "$CALL_LOG")" = "$(printf 'install-stage-preserve\ncheck')" ]
   assert_value "$USER_HOME/data/catalog/subscription/provider.json" subscription-provider
 
-  # 只有显式标记的 Lite 包允许不带 APK，仍执行同一套数据校验。
+  # 旧 Lite 在不改变模块 ID 的前提下升级到不含 APK 的新包。
   reset_modules
-  mv "$FIXTURE/NetProxy.apk" "$WORKDIR/full.apk"
-  if run_foreground; then exit 1; fi
-  printf 'lite=true\n' >> "$FIXTURE/module.prop"
+  printf 'lite=true\n' >> "$LIVE/module.prop"
+  BOOTMODE=true
   run_foreground
-  grep -Fq 'http://127.0.0.1:9090/' "$WORKDIR/install-output"
-  ! grep -q '管理器安装' "$WORKDIR/install-output"
+  mkdir -p "$LIVE"
+  : > "$LIVE/update"
+  sh -s -- --apply-update 99999999 "$STAGE" "$LIVE" preserve < "$script"
+  ! grep -qx 'lite=true' "$LIVE/module.prop"
   assert_value "$USER_HOME/data/catalog/subscription/provider.json" subscription-provider
-  sed -i '/^lite=true$/d' "$FIXTURE/module.prop"
-  mv "$WORKDIR/full.apk" "$FIXTURE/NetProxy.apk"
 
   reset_modules
   BOOTMODE=true TEST_CONFIG_CHECK=1 TEST_PIDOF=0
   export TEST_CONFIG_CHECK TEST_PIDOF
   if run_foreground; then exit 1; fi
   if grep -Eq -- '安装成功|后台应用新版本' "$WORKDIR/install-output"; then exit 1; fi
-  [ -s "$STAGE/NetProxy.apk" ]
   assert_value "$LIVE/module.prop" version=current
   [ -d "$STAGE" ]
   grep -q '^check$' "$CALL_LOG"
@@ -677,7 +629,6 @@ test_missing_inbound
 test_permissions
 test_missing_ready
 test_service_failures
-test_manager_install
 test_hot_update
 test_hot_update_guards
 test_hot_update_latest_data

@@ -5,8 +5,8 @@
 <h1 align="center">NetProxy</h1>
 
 <p align="center">
-  <strong>基于 sing-box 的跨平台透明代理工具</strong><br>
-  Android · Windows · Linux · Web
+  <strong>基于 sing-box 的 Android 透明代理模块</strong><br>
+  Android Root · Web
 </p>
 
 <p align="center">
@@ -35,17 +35,13 @@
 
 ## 项目简介
 
-NetProxy 是基于 sing-box 的跨平台透明代理工具，支持 Android、Windows、Linux 和 Web 面板。
+NetProxy 是基于 sing-box 的 Android 透明代理模块。通过模块内置 WebUI 或 [在线 Web 面板](https://netproxy.store/panel/) 切换节点、设置分流、查看流量。
 
 ## 界面预览
 
-<div align="center">
-  <img src="https://raw.githubusercontent.com/NetProxy-Project/NetProxy/main/docs/public/Screenshot.jpg" width="60%" alt="NetProxy 桌面端仪表盘和 Android 代理页" />
-</div>
-
 ## 主要功能
 
-- **透明代理**：Android、Linux 支持 TUN 和 eBPF，Windows 使用 TUN。Android eBPF 也支持热点和 USB 共享网络。
+- **透明代理**：支持 TUN 与 eBPF，可按应用、接口及共享网络筛选。
 - **节点与订阅**：导入节点链接、文本、Clash YAML 或 sing-box JSON，管理订阅筛选、请求头和自动更新。
 - **策略组与测速**：切换节点、测试延迟，使用自动选择或自定义策略组。
 - **分应用代理**：Android 支持黑名单、白名单和多用户应用。
@@ -54,14 +50,6 @@ NetProxy 是基于 sing-box 的跨平台透明代理工具，支持 Android、Wi
 ## 安装与开始使用
 
 [隐私政策](https://www.netproxy.store/privacy)
-
-### Windows 11 x64
-
-从 [Releases](https://github.com/NetProxy-Project/NetProxy/releases) 下载 Windows x64 安装包。安装并打开 NetProxy，添加节点后即可启动代理。详见 [Windows 使用说明](https://github.com/NetProxy-Project/NetProxy/blob/main/src/manager/desktop/README.md)。
-
-### Linux x64
-
-Linux x64 根据发行版安装 `.deb` 或 `.rpm`，打开 NetProxy，添加节点后启动服务。详见[安装说明](https://www.netproxy.store/guide/installation)。
 
 ### Android
 
@@ -93,12 +81,10 @@ Linux x64 根据发行版安装 `.deb` 或 `.rpm`，打开 NetProxy，添加节�
 ```text
 VERSION                    全平台版本号
 src/defaults/              默认配置与规则
-src/packaging/             Android、Windows、Linux 安装包
+src/packaging/             Android Root 模块
 src/netproxyd/              Go 后台服务
-src/manager/shared/         多端共用的管理界面
-src/manager/android/        Android 应用
+src/manager/shared/         Web 界面与业务逻辑
 src/manager/web/            Web 面板
-src/manager/desktop/        Windows 与 Linux 应用
 docs/                       使用文档站
 tests/                      自动化测试
 ```

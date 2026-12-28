@@ -1,21 +1,7 @@
-name: 并行构建模块与管理器
+name: 并行构建模块、DEX 与 Web 面板
 
 on:
   workflow_call:
-    inputs:
-      verify-android:
-        description: 是否同时执行 Android 单元测试与 Lint
-        type: boolean
-        default: false
-    secrets:
-      ANDROID_KEYSTORE_BASE64:
-        required: true
-      ANDROID_KEYSTORE_PASSWORD:
-        required: true
-      ANDROID_KEY_ALIAS:
-        required: true
-      ANDROID_KEY_PASSWORD:
-        required: true
     outputs:
       version:
         value: ${{ jobs.module.outputs.version }}
@@ -28,28 +14,6 @@ permissions:
   contents: read
 
 jobs:
-  linux:
-    uses: ./.github/workflows/build-linux.yml
-    with:
-      prepare: true
-
-  package-linux:
-    needs: [linux, web]
-    uses: ./.github/workflows/package-desktop.yml
-    with:
-      target: linux
-
-  windows:
-    uses: ./.github/workflows/build-windows.yml
-    with:
-      prepare: true
-
-  package-windows:
-    needs: [windows, web]
-    uses: ./.github/workflows/package-desktop.yml
-    with:
-      target: windows
-
   module:
     name: 验证并构建模块内容
     runs-on: ubuntu-latest
@@ -82,40 +46,24 @@ jobs:
           retention-days: 3
           overwrite: true
 
-  android:
-    name: 构建与验证 Android 管理器
+  platform:
+    name: 构建并验证 Android 平台 DEX
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
-      - name: 拉取 Android 源码与构建配置
-        uses: actions/checkout@v7
+      - uses: actions/checkout@v7
         with:
-          fetch-depth: 0
-          filter: blob:none
           sparse-checkout: |
             src/manager
             src/netproxyd/android-platform
-            src/defaults/config/singbox
             .github/actions/build-manager
-            .github/scripts
-
-      - name: 构建并签名管理器，按需执行验证
-        uses: ./.github/actions/build-manager
+      - uses: ./.github/actions/build-manager
         with:
-          build-manager: 'true'
-          verify: ${{ inputs.verify-android }}
-          signing-keystore-base64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          signing-store-password: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          signing-key-alias: ${{ secrets.ANDROID_KEY_ALIAS }}
-          signing-key-password: ${{ secrets.ANDROID_KEY_PASSWORD }}
-
-      - name: 保存管理器与 Android 平台 DEX
-        uses: actions/upload-artifact@v7
+          build-platform: 'true'
+      - uses: actions/upload-artifact@v7
         with:
-          name: manager-binaries
-          path: |
-            src/packaging/android/NetProxy.apk
-            src/netproxyd/android-platform/build/dex/classes.dex
+          name: android-platform-dex
+          path: src/netproxyd/android-platform/build/dex/classes.dex
           if-no-files-found: error
           compression-level: 0
           retention-days: 3
@@ -145,8 +93,8 @@ jobs:
           overwrite: true
 
   package:
-    name: 封装并验证 Android 完整版与 Lite
-    needs: [module, android, web]
+    name: 封装并验证 Android 模块
+    needs: [module, platform, web]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
@@ -162,10 +110,10 @@ jobs:
         with:
           name: module-content
 
-      - name: 下载本次签名管理器
+      - name: 下载本次 Android 平台 DEX
         uses: actions/download-artifact@v8
         with:
-          name: manager-binaries
+          name: android-platform-dex
           path: artifacts
 
       - uses: actions/download-artifact@v8
@@ -173,17 +121,14 @@ jobs:
           name: web-panel
           path: web-panel
 
-      - name: 组装完整版与 Lite 模块
-        run: |
-          sh .github/scripts/complete-module.sh "$MODULE_NAME" \
-            artifacts/packaging/android/NetProxy.apk artifacts/netproxyd/android-platform/build/dex/classes.dex \
-            web-panel
+      - name: 将 DEX 与 Web 面板追加到模块
+        run: sh .github/scripts/complete-module.sh "$MODULE_NAME" artifacts/classes.dex web-panel
 
       - name: 保存最终模块包
         uses: actions/upload-artifact@v7
         with:
           name: module-package
-          path: NetProxy_*_android_arm64*.zip
+          path: ${{ env.MODULE_NAME }}
           if-no-files-found: error
           compression-level: 0
           retention-days: 3

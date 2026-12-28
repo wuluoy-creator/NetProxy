@@ -13,10 +13,10 @@
 
 ## 项目边界
 
-- `src/packaging/android/`：Magisk、KernelSU 与 APatch 模块，仅负责 Android 分发。`src/packaging/windows/` 负责 MSI，`src/defaults/` 是共用的默认配置、分组与规则。
-- `src/netproxyd/`：跨平台 Go 宿主，负责节点转换、Provider、订阅、配置、eBPF 运行时、Service API 与唯一允许的后台 Worker。
-- `src/netproxyd/android-platform/`：随模块打包的 Android DEX 源码，由 `netproxyd` 按需调用，不打入管理器 APK。
-- `src/manager/`：Android、Windows 与 Web 管理器的 Gradle 工程。共享界面、业务与编辑器位于 `shared/`，平台入口位于 `android/`、`desktop/` 和 `web/`。
+- `src/packaging/android/`：Magisk、KernelSU 与 APatch 模块；`src/defaults/` 是模块的默认配置、分组与规则。
+- `src/netproxyd/`：Android Go 宿主，负责节点转换、Provider、订阅、配置、eBPF 运行时、Service API 与唯一允许的后台 Worker。
+- `src/netproxyd/android-platform/`：随模块打包的 Android DEX 源码，由 `netproxyd` 按需调用。
+- `src/manager/`：Web 面板 Gradle 工程，界面与业务在 `shared/`，浏览器入口在 `web/`。
 - `docs/`：VitePress 用户文档；`tests/`：Shell 契约与运行时回归测试。
 
 Android 安装目录是 `/data/adb/modules/netproxy/`，持久目录是 `/data/adb/netproxy/`。程序更新不能覆盖用户数据。
@@ -35,17 +35,17 @@ Android 安装目录是 `/data/adb/modules/netproxy/`，持久目录是 `/data/a
 | 资源、策略组、节点 | [Catalog 与 Provider](ARCHITECTURE.md#catalog-与-provider)、[订阅事务](ARCHITECTURE.md#订阅事务)、[选择状态](ARCHITECTURE.md#选择状态) |
 | 配置、启停、回滚 | [事实源](ARCHITECTURE.md#事实源)、[配置组合](ARCHITECTURE.md#sing-box-配置组合)、[事务与锁](ARCHITECTURE.md#事务与锁)、[生命周期](ARCHITECTURE.md#服务生命周期) |
 | 入站、应用、网络 | [入站与应用策略](ARCHITECTURE.md#入站与应用策略)、[出站模式与网络策略](ARCHITECTURE.md#出站模式与网络策略)、[路由与 DNS](ARCHITECTURE.md#路由与-dns) |
-| Android、Web、导航、编辑、图标 | [管理器契约](ARCHITECTURE.md#android-管理器)、[管理器分层](src/manager/ARCHITECTURE.md) |
-| CI、签名、版本、打包 | [构建与发布](ARCHITECTURE.md#构建与发布)、[贡献指南](CONTRIBUTING.md) |
+| Android、Web、导航、编辑、图标 | [管理器契约](ARCHITECTURE.md#web-面板)、[管理器分层](src/manager/ARCHITECTURE.md) |
+| CI、版本、打包 | [构建与发布](ARCHITECTURE.md#构建与发布)、[贡献指南](CONTRIBUTING.md) |
 
 ## 跨组件约束
 
 - `netproxyd` 是模块唯一 Go 宿主，仅提供启动、`stop` 和 `check`；业务通过 HTTP API 调用。布局由 `internal/paths.Layout` 推导，临时工作区使用数据目录 `tmp/`，原子写入使用目标同目录，不能将事务或锁作为缓存清理。
 - 机器接口固定使用 `schema=1` JSON。stdout 只能包含结果 JSON，日志与诊断写 stderr；字段、错误码或状态语义变化必须同步检查 Shell、Go、Android、WebUI 和测试。
-- Android 与第三方客户端均通过 HTTP API 使用 Bearer，模块不交付凭据。默认监听回环，并按配置校验 Host、Origin 和 Bearer；LAN、CORS、Private Network Access 和远程鉴权变化须单独评审。
+- Web 面板与第三方客户端均通过 HTTP API 使用 Bearer，模块不交付凭据。默认监听回环，并按配置校验 Host、Origin 和 Bearer；LAN、CORS、Private Network Access 和远程鉴权变化须单独评审。
 - 客户端区分持久配置和实时状态。SSE 按核心实例隔离，重连等完整快照。结果未知时核对，不自动重发写入。
 - Go 负责候选校验、revision、原子写入、运行时确认与回滚。遵循既有锁顺序；恢复未完成保留 journal 和备份。服务停止时保存配置不启动核心。
-- Android 与 Web 沿用 Compose、Miuix 与 Miuix Nav，复用现有组件和共享文案资源。
+- Web 面板沿用 Compose、Miuix 与 Miuix Nav，复用现有组件和共享文案资源。
 
 ## 本地开发资料
 
@@ -59,7 +59,7 @@ Android 安装目录是 `/data/adb/modules/netproxy/`，持久目录是 `/data/a
 
 Host CLI 测试同时用 `NETPROXY_HOME` 与 `NETPROXY_STATE_DIR` 隔离持久目录和瞬态状态，避免写入系统 `/dev/netproxy` 或共享其他测试的服务锁；未设置后者时设备状态目录仍固定为 `/dev/netproxy`。
 
-Android Root、开机启动、模块命令、快捷设置磁贴、eBPF、热点、多用户与应用分身、跨分组切换和 Navigation 动画必须在真机验证。UI 改动检查窄屏、深色模式、加载/空/失败状态，并提供截图或录屏。
+Android Root、开机启动、模块命令、eBPF、热点、多用户与应用分身、跨分组切换和 Navigation 动画必须在真机验证。UI 改动检查窄屏、深色模式、加载/空/失败状态，并提供截图或录屏。
 
 ## Git 提交约束
 
@@ -88,9 +88,8 @@ Android Root、开机启动、模块命令、快捷设置磁贴、eBPF、热点�
 
 - 分应用策略按 `<user-id>:<package>` 保存并在 Go 中按用户查询 UID——把多个 Android 用户合并成包名或直接把包名交给 sing-box 会在应用分身场景下静默漏配。
 - Service API 与 Clash API 使用主配置中 `services`、`experimental.clash_api` 的固定监听与密钥——改回运行时随机 bootstrap 会让 WebUI 连不上核心且无任何报错。
-- Android 依赖由 `AppContainer` 与 `NetProxyViewModelFactory` 手工构造——引入 Hilt/Koin 需先有全项目架构决策。
+- Web 面板依赖由 `AppContainer` 与 `NetProxyViewModelFactory` 手工构造——引入 Hilt/Koin 需先有全项目架构决策。
 - 默认代理组未选择节点时必须阻断，不能让用户误以为流量正在代理。
-- CI 与 Release 管理器 APK 使用同一固定签名；轮换密钥或改回临时签名会导致后续 APK 无法覆盖已安装版本。应用不按安装来源或签名证书限制使用，也不显示来源警告。
 - 订阅自定义请求头走 `--headers-file` 而非命令行参数——命令行对全系统可见（`/proc/<pid>/cmdline`），会泄露鉴权 token。
 - 订阅请求的默认 User-Agent 是 `sing-box`——多数机场按 UA 白名单返回 `Subscription-Userinfo`，改成自定义 UA 会拿到 200 但没有流量信息。
 

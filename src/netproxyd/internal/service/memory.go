@@ -2,9 +2,7 @@ package service
 
 import (
 	"os"
-	"runtime"
 
-	"github.com/sagernet/sing/common/memory"
 	"strconv"
 	"strings"
 	"sync"
@@ -12,9 +10,6 @@ import (
 
 // 设备的物理内存容量在宿主生命周期内不变，不在 SSE 中重复读取。
 var deviceMemoryTotal = sync.OnceValue(func() uint64 {
-	if runtime.GOOS == "windows" {
-		return memory.Limit()
-	}
 	data, err := os.ReadFile("/proc/meminfo")
 	if err != nil {
 		return 0

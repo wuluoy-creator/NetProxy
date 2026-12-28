@@ -23,49 +23,42 @@ func TestResetChecksDefaultPort(t *testing.T) {
 }
 
 func TestResetHome(t *testing.T) {
-	for _, target := range []platform.OS{platform.Android, platform.Windows, platform.Linux} {
-		t.Run(string(target), func(t *testing.T) {
-			l := installFixture(t)
-			if target == platform.Windows {
-				l.StateRoot = filepath.Join(l.Runtime(), "state")
-			}
-			m := host.FromLayout(l, target, "dev", "0")
-			m.SingBoxPath = filepath.Join(t.TempDir(), "absent")
-			discard := []string{filepath.Join(l.Catalog(), "private", "provider.json"), filepath.Join(l.SingBoxData(), "cache.db"),
-				filepath.Join(l.Temp(), "test"), filepath.Join(l.Logs(), "old.log"), filepath.Join(l.AndroidIcons(), "app"),
-				filepath.Join(l.ProgressDir(), "progress"), l.WiFiState(), paths.RuntimeConfig(l.Runtime())}
-			for _, path := range append(discard, l.WorkerPID()) {
-				if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
-					t.Fatal(err)
-				}
-				if err := os.WriteFile(path, []byte("old"), 0600); err != nil {
-					t.Fatal(err)
-				}
-			}
-			if err := os.WriteFile(l.HostConfig(), []byte(`{"auto_start":true,"api":{"listen":"0.0.0.0:9898","secret":"old"}}`), 0600); err != nil {
-				t.Fatal(err)
-			}
-			if err := resetHome(t.Context(), l, m); err != nil {
-				t.Fatal(err)
-			}
-			if err := checkInstallHome(l.Home); err != nil {
-				t.Fatal(err)
-			}
-			got, err := config.LoadModule(l.HostConfig())
-			if err != nil || got.AutoStart || !got.API.Equal(config.DefaultModule().API) {
-				t.Fatal("未恢复服务端默认设置", err)
-			}
-			for _, path := range discard {
-				if _, err := os.Lstat(path); !os.IsNotExist(err) {
-					t.Fatal("未清理", path, err)
-				}
-			}
-			for _, path := range []string{l.WorkerPID(), filepath.Join(l.Catalog(), "default", "provider.json")} {
-				if _, err := os.Stat(path); err != nil {
-					t.Fatal(err)
-				}
-			}
-		})
+	l := installFixture(t)
+	m := host.FromLayout(l, platform.Android, "dev", "0")
+	m.SingBoxPath = filepath.Join(t.TempDir(), "absent")
+	discard := []string{filepath.Join(l.Catalog(), "private", "provider.json"), filepath.Join(l.SingBoxData(), "cache.db"),
+		filepath.Join(l.Temp(), "test"), filepath.Join(l.Logs(), "old.log"), filepath.Join(l.AndroidIcons(), "app"),
+		filepath.Join(l.ProgressDir(), "progress"), l.WiFiState(), paths.RuntimeConfig(l.Runtime())}
+	for _, path := range append(discard, l.WorkerPID()) {
+		if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte("old"), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(l.HostConfig(), []byte(`{"auto_start":true,"api":{"listen":"0.0.0.0:9898","secret":"old"}}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := resetHome(t.Context(), l, m); err != nil {
+		t.Fatal(err)
+	}
+	if err := checkInstallHome(l.Home); err != nil {
+		t.Fatal(err)
+	}
+	got, err := config.LoadModule(l.HostConfig())
+	if err != nil || got.AutoStart || !got.API.Equal(config.DefaultModule().API) {
+		t.Fatal("未恢复服务端默认设置", err)
+	}
+	for _, path := range discard {
+		if _, err := os.Lstat(path); !os.IsNotExist(err) {
+			t.Fatal("未清理", path, err)
+		}
+	}
+	for _, path := range []string{l.WorkerPID(), filepath.Join(l.Catalog(), "default", "provider.json")} {
+		if _, err := os.Stat(path); err != nil {
+			t.Fatal(err)
+		}
 	}
 }
 

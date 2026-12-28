@@ -15,7 +15,6 @@ import (
 	"github.com/NetProxy-Project/NetProxy/src/netproxyd/internal/inbound"
 	"github.com/NetProxy-Project/NetProxy/src/netproxyd/internal/logfile"
 	"github.com/NetProxy-Project/NetProxy/src/netproxyd/internal/paths"
-	"github.com/NetProxy-Project/NetProxy/src/netproxyd/internal/platform"
 	"github.com/NetProxy-Project/NetProxy/src/netproxyd/internal/service"
 )
 
@@ -341,7 +340,7 @@ func ReloadService(ctx context.Context, options Options) (err error) {
 	if pid <= 0 {
 		return errors.New("sing-box 未运行，无法重新加载")
 	}
-	configured, err := inbound.LoadFor(options.InboundConfig, options.Platform)
+	configured, err := inbound.Load(options.InboundConfig)
 	if err != nil {
 		return err
 	}
@@ -436,12 +435,6 @@ func reloadPreparedService(ctx context.Context, options Options, prepared Prepar
 	if pid <= 0 {
 		return errors.New("sing-box 未运行，无法重新加载")
 	}
-	if options.Platform == platform.Windows {
-		if err := terminateService(options, pid); err != nil {
-			return err
-		}
-		return startCore(ctx, options, trigger, prepared)
-	}
 	oldStartedAt := oldStartedAtMillis / 1000
 	if err := writeServiceState(options.StateFile, "starting", int64(pid), oldStartedAt, 0, ""); err != nil {
 		return err
@@ -506,7 +499,7 @@ func CheckService(ctx context.Context, options Options) error {
 
 // InitializeHost 在开放请求和调度之前恢复事务。仅开机读取 auto_start，热更新遵循停机前的意图。
 func InitializeHost(ctx context.Context, options Options, reason string) error {
-	if options.Platform == platform.Android && reason == "boot" {
+	if reason == "boot" {
 		if err := newBootCompletedWaitCommand(ctx).Run(); err != nil {
 			return fmt.Errorf("等待系统启动完成失败: %w", err)
 		}
@@ -527,18 +520,6 @@ func InitializeHost(ctx context.Context, options Options, reason string) error {
 	}
 	if err := upgradeCoreConfig(ctx, &options, ""); err != nil {
 		return err
-	}
-	if options.Platform == platform.Windows {
-		state, err := ReadServiceState(options.StateFile)
-		if err != nil {
-			return err
-		}
-		// 上一宿主未启动核心的失败保留在日志里，不应成为新宿主的当前状态。
-		if state.State == "failed" && state.PID == 0 {
-			if err := writeServiceState(options.StateFile, "stopped", 0, 0, 0, ""); err != nil {
-				return err
-			}
-		}
 	}
 	start := reason == "resume"
 	if reason == "boot" {

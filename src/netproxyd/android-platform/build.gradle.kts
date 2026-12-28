@@ -5,9 +5,10 @@ plugins { java }
 val local = Properties().apply {
     rootProject.file("local.properties").takeIf { it.isFile }?.inputStream()?.use { load(it) }
 }
-val sdk = providers.environmentVariable("ANDROID_HOME").orNull ?: local.getProperty("sdk.dir")
-    ?: error("缺少 Android SDK 路径")
-val androidJar = file("$sdk/platforms/android-37.2/android.jar")
+val sdk = providers.environmentVariable("ANDROID_HOME").orElse(providers.provider {
+    local.getProperty("sdk.dir") ?: error("缺少 Android SDK 路径")
+})
+val androidJar = sdk.map { file("$it/platforms/android-37.2/android.jar") }
 dependencies {
     compileOnly(files(androidJar))
     testImplementation(files(androidJar))
@@ -26,7 +27,7 @@ tasks.register<JavaExec>("assembleDex") {
     outputs.dir(dexDirectory)
     doFirst {
         val output = dexDirectory.get().asFile.apply { mkdirs() }
-        args = listOf("--release", "--min-api", "26", "--lib", androidJar.path,
+        args = listOf("--release", "--min-api", "26", "--lib", androidJar.get().path,
             "--output", output.path, tasks.jar.get().archiveFile.get().asFile.path)
     }
 }

@@ -10,7 +10,6 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -183,15 +182,7 @@ func WriteAtomic(path string, content []byte, mode os.FileMode) error {
 		return err
 	}
 	if err := os.Rename(temporaryPath, path); err != nil {
-		if runtime.GOOS != "windows" || !errors.Is(err, os.ErrExist) {
-			return err
-		}
-		if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
-			return err
-		}
-		if err := os.Rename(temporaryPath, path); err != nil {
-			return err
-		}
+		return err
 	}
 	committed = true
 	return nil

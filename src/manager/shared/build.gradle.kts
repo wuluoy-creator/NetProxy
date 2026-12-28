@@ -1,5 +1,4 @@
 plugins {
-    alias(libs.plugins.android.kmp.library)
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.compose.multiplatform)
     alias(libs.plugins.kotlin.compose)
@@ -7,17 +6,7 @@ plugins {
 }
 
 kotlin {
-    android {
-        namespace = "com.fanjv.netproxy.shared"
-        androidResources.enable = true
-        compileSdk {
-            version = release(37) { minorApiLevel = 2 }
-        }
-        minSdk = 26
-        withHostTestBuilder {}
-    }
     wasmJs { browser() }
-    jvm("desktop")
 
     applyDefaultHierarchyTemplate()
 
@@ -37,33 +26,13 @@ kotlin {
             api(libs.miuix.squircle)
             api(libs.kotlinx.serialization.json)
         }
-        val jvmCommonMain = create("jvmCommonMain") {
-            dependsOn(commonMain.get())
-            dependencies { implementation(libs.okhttp) }
-        }
-        androidMain.get().dependsOn(jvmCommonMain)
         val skikoMain = create("skikoMain") { dependsOn(commonMain.get()) }
         wasmJsMain.get().dependsOn(skikoMain)
-        named("desktopMain") {
-            dependsOn(jvmCommonMain)
-            dependsOn(skikoMain)
-        }
-        androidMain.dependencies {
-            implementation(libs.androidx.activity.compose)
-            implementation(project.dependencies.platform(libs.androidx.compose.bom))
-        }
-        commonTest.dependencies { implementation(kotlin("test")) }
-        getByName("androidHostTest").dependencies {
-            implementation(libs.junit)
-            implementation(kotlin("test-junit"))
+        commonTest.dependencies {
+            implementation(kotlin("test"))
+            implementation(libs.kotlinx.coroutines.test)
         }
     }
-}
-
-tasks.withType<Test>().configureEach {
-    inputs.files(fileTree("src/commonMain/composeResources") { include("values*/strings.xml") },
-        layout.projectDirectory.file("src/commonMain/composeResources/files/sing-box.schema.json"),
-        rootProject.file("../defaults/config/singbox/config.json")).withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 val copySharedArtwork = tasks.register<Sync>("copySharedArtwork") {

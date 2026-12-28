@@ -48,34 +48,6 @@ export const ANDROID_DEPENDENCIES = [
     source: moduleSource('org.jetbrains.compose', 'compose-gradle-plugin', ['central'], 'https://github.com/JetBrains/compose-multiplatform/releases'),
   },
   {
-    id: 'okhttp',
-    name: 'OkHttp',
-    policy: 'auto-minor',
-    key: 'okhttp',
-    source: moduleSource('com.squareup.okhttp3', 'okhttp', ['central'], 'https://github.com/lysine-dev/okhttp/releases'),
-  },
-  {
-    id: 'activity-compose',
-    name: 'AndroidX Activity Compose',
-    policy: 'auto-minor',
-    key: 'activityCompose',
-    source: moduleSource('androidx.activity', 'activity-compose', ['google'], 'https://developer.android.com/jetpack/androidx/releases/activity'),
-  },
-  {
-    id: 'core-ktx',
-    name: 'AndroidX Core KTX',
-    policy: 'auto-minor',
-    key: 'coreKtx',
-    source: moduleSource('androidx.core', 'core-ktx', ['google'], 'https://developer.android.com/jetpack/androidx/releases/core'),
-  },
-  {
-    id: 'lifecycle',
-    name: 'AndroidX Lifecycle',
-    policy: 'auto-minor',
-    key: 'lifecycleRuntimeKtx',
-    source: moduleSource('androidx.lifecycle', 'lifecycle-runtime-ktx', ['google'], 'https://developer.android.com/jetpack/androidx/releases/lifecycle'),
-  },
-  {
     id: 'compose-lifecycle',
     name: 'Compose Multiplatform Lifecycle',
     policy: 'auto-minor',
@@ -88,13 +60,6 @@ export const ANDROID_DEPENDENCIES = [
     policy: 'auto-minor',
     key: 'navigationevent',
     source: moduleSource('androidx.navigationevent', 'navigationevent-compose', ['google'], 'https://developer.android.com/jetpack/androidx/releases/navigationevent'),
-  },
-  {
-    id: 'compose-bom',
-    name: 'AndroidX Compose BOM',
-    policy: 'auto-minor',
-    key: 'composeBom',
-    source: moduleSource('androidx.compose', 'compose-bom', ['google'], 'https://developer.android.com/develop/ui/compose/bom/bom-mapping'),
   },
   {
     id: 'miuix',
@@ -116,13 +81,6 @@ export const ANDROID_DEPENDENCIES = [
     policy: 'auto-minor',
     key: 'coroutinesTest',
     source: moduleSource('org.jetbrains.kotlinx', 'kotlinx-coroutines-test', ['central'], 'https://github.com/Kotlin/kotlinx.coroutines/releases'),
-  },
-  {
-    id: 'coroutines-swing',
-    name: 'Kotlin Coroutines Swing',
-    policy: 'auto-minor',
-    key: 'coroutinesSwing',
-    source: moduleSource('org.jetbrains.kotlinx', 'kotlinx-coroutines-swing', ['central'], 'https://github.com/Kotlin/kotlinx.coroutines/releases'),
   },
   {
     id: 'gradle',

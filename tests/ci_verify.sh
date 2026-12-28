@@ -10,14 +10,11 @@ ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
 BUILD_DIR="${NETPROXY_CI_BUILD_DIR:-$ROOT/.agents/runs/ci-$$}"
 NATIVE_DIR="$ROOT/src/netproxyd"
 HOST_BIN="$BUILD_DIR/netproxyd"
-if [ "$(go env GOOS)" = windows ]; then
-  HOST_BIN="$HOST_BIN.exe"
-fi
 
 mkdir -p "$BUILD_DIR"
 
 #######################################
-# 构建主机测试程序与 Android arm64 产物
+# 构建 Linux 契约测试专用程序与 Android arm64 产物
 #######################################
 build_binaries() {
   printf '%s\n' '开始构建 netproxyd'
@@ -30,8 +27,17 @@ build_binaries() {
       go test ./...
     fi
     go vet ./...
-    CGO_ENABLED=0 go build -trimpath -buildvcs=false -pgo=auto \
-      -ldflags="-X main.target=android" -o "$HOST_BIN" ./cmd/netproxyd
+    files="$(go list -f '{{range .GoFiles}}{{println .}}{{end}}' ./cmd/netproxyd)"
+    if printf '%s\n' "$files" | grep -Fxq entry.go; then
+      printf '%s\n' 'Linux 默认构建不应包含 netproxyd 程序入口' >&2
+      exit 1
+    fi
+    CGO_ENABLED=0 go build -tags=netproxy_host_test -trimpath -buildvcs=false -pgo=auto \
+      -o "$HOST_BIN" ./cmd/netproxyd
+    if NETPROXY_HOME= NETPROXY_STATE_DIR= "$HOST_BIN" check; then
+      printf '%s\n' 'Linux 验证程序未拒绝缺少隔离目录的调用' >&2
+      exit 1
+    fi
     cc="$(node "$ROOT/.github/scripts/android-cc.mjs")"
     version="go$(awk '/^go / { sub(/\r$/, "", $2); print $2; exit }' go.mod)"
     GOTOOLCHAIN="$version" CC="$cc" CGO_ENABLED=1 GOOS=android GOARCH=arm64 go build \

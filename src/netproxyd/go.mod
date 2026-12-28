@@ -4,7 +4,6 @@ go 1.27.5
 
 require (
 	github.com/fsnotify/fsnotify v1.10.1
-	github.com/godbus/dbus/v5 v5.2.4
 	github.com/mdlayher/genetlink v1.4.0
 	github.com/mdlayher/wifi v0.10.0
 	github.com/sagernet/bbolt v0.0.0-20261124060517-2ab7bd6d2bff
@@ -13,7 +12,6 @@ require (
 	github.com/sagernet/sing-box v1.15.0-beta.6-reF1nd.1
 	github.com/sagernet/sing-tun v0.9.7-0.20261222125858-302c4921e72c
 	golang.org/x/sys v0.51.0
-	golang.zx2c4.com/wireguard/windows v1.1.1
 	google.golang.org/protobuf v1.36.12
 	gopkg.in/yaml.v3 v3.0.1
 )

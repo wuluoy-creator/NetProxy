@@ -1,11 +1,11 @@
 ---
 layout: home
-description: 在 Android、Windows 或 Linux 上使用 sing-box 透明代理，通过本机管理器或 Web 面板管理节点、分流与请求。
+description: 在 Android 上使用 sing-box 透明代理，通过 Web 面板管理节点、分流与请求。
 
 hero:
   name: NetProxy
-  text: 跨平台透明代理
-  tagline: 支持 Android、Windows 和 Linux，可用本机管理器或 Web 面板控制。
+  text: Android 透明代理模块
+  tagline: 用 Magisk、KernelSU 或 APatch 安装，通过 Web 面板控制。
   image:
     src: /N.svg
     alt: NetProxy 标志
@@ -41,6 +41,5 @@ features:
     link: /guide/faq
 ---
 
-<img class="home-screenshot" src="/Screenshot.jpg" alt="NetProxy 桌面端仪表盘和 Android 代理页" />
 
 感谢每一位支持 NetProxy 的伙伴。[去通路工坊看看股东名册](/mascot/supporters)。

@@ -80,7 +80,7 @@ internal fun RoutingRuleEditorSheet(
     val fields = RuleField.entries.filter {
         field == it || when (it) {
             RuleField.PackageName -> appProxy
-            RuleField.ProcessName, RuleField.ProcessPath -> !appProxy
+            RuleField.ProcessName, RuleField.ProcessPath -> false
             else -> true
         }
     }

@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -119,7 +118,7 @@ func readStatus(ctx context.Context, options Options, findProcess func(string, i
 		WorkerState:            "stopped",
 	}
 	if options.InboundConfig != "" {
-		config, err := inbound.LoadFor(options.InboundConfig, options.Platform)
+		config, err := inbound.Load(options.InboundConfig)
 		if err != nil {
 			return Status{}, err
 		}
@@ -333,17 +332,11 @@ func MatchesProcess(executable string, pid int) bool {
 	if pid <= 0 || pid == os.Getpid() || executable == "" {
 		return false
 	}
-	if runtime.GOOS == "windows" {
-		return findOwnedCore(executable, pid) == pid
-	}
 	return processMatches(pid, executable)
 }
 
 // FindProcess 返回与指定可执行文件匹配的进程；statePID 可减少 /proc 扫描。
 func FindProcess(executable string, statePID int) int {
-	if runtime.GOOS == "windows" {
-		return findOwnedCore(executable, statePID)
-	}
 
 	selfPID := os.Getpid()
 	if statePID > 0 && statePID != selfPID && processExists(statePID) && (executable == "" || processMatches(statePID, executable)) {

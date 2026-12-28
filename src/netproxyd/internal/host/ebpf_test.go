@@ -8,7 +8,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"reflect"
-	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -33,9 +32,6 @@ func ebpfProbeFixture(t *testing.T) Options {
 func TestProbeEBPFReport(t *testing.T) {
 	options := ebpfProbeFixture(t)
 	binary := filepath.Join(t.TempDir(), "fake-core")
-	if runtime.GOOS == "windows" {
-		binary += ".exe"
-	}
 	if output, err := exec.Command("go", "build", "-o", binary, "../inbound/testdata/fake-package").CombinedOutput(); err != nil {
 		t.Fatalf("构建诊断 fixture 失败: %v\n%s", err, output)
 	}

@@ -199,9 +199,6 @@ func TestFailedLogExportPreservesDestination(t *testing.T) {
 }
 
 func TestExportLogsPreservesExistingDestinationPermissions(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("Windows 不提供 POSIX 文件权限语义")
-	}
 	options := newTestOptions(t.TempDir())
 	destination := filepath.Join(options.Home, "diagnostic.tar.gz")
 	if err := os.WriteFile(destination, []byte("previous export"), 0o644); err != nil {
@@ -223,9 +220,6 @@ func TestExportLogsPreservesExistingDestinationPermissions(t *testing.T) {
 }
 
 func TestExportLogsRejectsSymbolicDestination(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("Windows 创建符号链接需要额外权限")
-	}
 	options := newTestOptions(t.TempDir())
 	target := filepath.Join(options.Home, "target.tar.gz")
 	if err := os.WriteFile(target, []byte("previous export"), 0o600); err != nil {
@@ -340,7 +334,7 @@ func TestExportLogsIncludesRuntimeConfigAndRedactsSecrets(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if runtime.GOOS != "windows" && info.Mode().Perm() != 0o600 {
+	if info.Mode().Perm() != 0o600 {
 		t.Fatalf("诊断包权限应为 0600，实际为 %o", info.Mode().Perm())
 	}
 

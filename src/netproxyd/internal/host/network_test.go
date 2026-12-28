@@ -18,7 +18,6 @@ import (
 	moduleconfig "github.com/NetProxy-Project/NetProxy/src/netproxyd/internal/config"
 	"github.com/NetProxy-Project/NetProxy/src/netproxyd/internal/inbound"
 	"github.com/NetProxy-Project/NetProxy/src/netproxyd/internal/paths"
-	"github.com/NetProxy-Project/NetProxy/src/netproxyd/internal/platform"
 	"github.com/NetProxy-Project/NetProxy/src/netproxyd/internal/serviceapi/apitest"
 	"github.com/NetProxy-Project/NetProxy/src/netproxyd/internal/worker"
 )
@@ -139,7 +138,7 @@ func TestNetworkTargetCoreDNSCheck(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				got, err := inbound.RuntimeDNSState(targetCoreRead(t, prepared.Config), platform.Android)
+				got, err := inbound.RuntimeDNSState(targetCoreRead(t, prepared.Config))
 				if err != nil || got != wanted {
 					t.Fatalf("运行时 DNS 不符: %+v %+v %v", got, wanted, err)
 				}

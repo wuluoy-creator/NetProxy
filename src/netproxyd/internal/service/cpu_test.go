@@ -3,7 +3,6 @@ package service
 import (
 	"context"
 	"os"
-	"runtime"
 	"sync"
 	"testing"
 	"testing/synctest"
@@ -60,8 +59,8 @@ func TestCPUFirstWindowAndIdentity(t *testing.T) {
 }
 
 func TestCPUConcurrentFirstSnapshot(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("Windows 仅采集由宿主管理的子进程")
+	if _, err := os.ReadFile("/proc/stat"); os.IsPermission(err) {
+		t.Skipf("测试环境无权读取 CPU 计数器: %v", err)
 	}
 	state := RecordedState{State: "ready", PID: int64(os.Getpid()), CoreStartedAtMillis: 1}
 	var s CPUSampler

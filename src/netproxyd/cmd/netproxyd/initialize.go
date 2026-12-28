@@ -68,7 +68,7 @@ func initializeHome(layout paths.Layout, target platform.OS) error {
 		} else if !errors.Is(err, os.ErrNotExist) {
 			return err
 		}
-		content, err := host.DefaultConfig(layout.Defaults(), target, file.source)
+		content, err := host.DefaultConfig(layout.Defaults(), file.source)
 		if err != nil {
 			return err
 		}

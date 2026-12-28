@@ -3,7 +3,7 @@
 # 文件: customize.sh
 # 功能: 自动识别已有数据、准备模块，在安装器结束后热切换模块目录。
 # 用法: 由模块管理器加载；--apply-update 仅供本脚本后台提交使用。
-# 依赖: 管理器 ui_print/grep_prop、BusyBox、Android su/pm。
+# 依赖: 管理器 ui_print/grep_prop、BusyBox、Android su。
 #######################################
 
 SKIPUNZIP=1
@@ -288,24 +288,6 @@ schedule_hot_update() {
 }
 
 # 参数: 无。
-# 返回: 0=完成（APK 安装失败不阻塞），1=包损坏、APK 清理失败。
-install_bundled_manager() {
-  local install_output
-  if [ ! -s "$MODPATH/NetProxy.apk" ]; then
-    print_error "安装包缺少 NetProxy 管理器 APK"
-    return 1
-  fi
-  # PackageManager 经 Binder 接收输出描述符，不能直接写入安装器的 system_file 日志。
-  if install_output="$(pm install -r "$MODPATH/NetProxy.apk" < /dev/null 2>&1)"; then
-    ui_print "- 管理器安装成功"
-  else
-    ui_print "! 管理器安装失败，保留原应用并继续安装模块"
-    ui_print "  $install_output"
-  fi
-  rm -f "$MODPATH/NetProxy.apk"
-}
-
-# 参数: 无。
 # 返回: 安装退出码；清理临时文件。
 finish_install() {
   local result="$?"
@@ -336,22 +318,16 @@ trap 'exit 1' HUP INT TERM
 unzip -o "$ZIPFILE" module.prop -d "$INSTALL_TMP" >/dev/null 2>&1 || exit 1
 grep -qx "id=$MODULE_ID" "$INSTALL_TMP/module.prop" || exit 1
 ui_print "- $(grep_prop name "$INSTALL_TMP/module.prop") $(grep_prop version "$INSTALL_TMP/module.prop")"
-lite=false
-if grep -qx 'lite=true' "$INSTALL_TMP/module.prop"; then lite=true; fi
 choose_install_mode || exit 1
 unzip -o "$ZIPFILE" -x 'META-INF/*' -d "$MODPATH" >/dev/null 2>&1 \
-  && { [ "$lite" = true ] || [ -s "$MODPATH/NetProxy.apk" ]; } && validate_stage \
+  && validate_stage \
   && chmod 0755 "$MODPATH/bin/netproxyd" "$MODPATH/bin/sing-box" \
   && chcon u:object_r:system_file:s0 "$MODPATH/bin/netproxyd" "$MODPATH/bin/sing-box" \
   || { print_error "安装包或权限检查失败"; exit 1; }
 ui_print "- 正在校验配置"
 synchronize_user_data || { print_error "模块数据准备或配置检查失败，未替换当前模块"; exit 1; }
 set_permissions || { print_error "模块权限设置失败"; exit 1; }
-if [ "$lite" = true ]; then
-  ui_print "- 本机 Web 面板默认地址：http://127.0.0.1:9090/"
-else
-  install_bundled_manager || { print_error "管理器安装步骤失败"; exit 1; }
-fi
+ui_print "- 本机 Web 面板默认地址：http://127.0.0.1:9090/"
 
 finish_install
 INSTALL_TMP=

@@ -4,15 +4,11 @@ NetProxy 用 sing-box 接管设备流量。你可以让日常网站直连、指�
 
 **在需要接管流量的设备上安装 NetProxy。** 例如，要在电脑上管理手机的代理，只需在手机安装模块，在电脑打开 Web 面板。此时走代理的是手机，电脑的网络不会跟着改变。
 
-## 选哪个版本
+## 支持的设备
 
-| 运行代理的设备 | 默认入站 | 其他能力 | 安装 |
-| --- | --- | --- | --- |
-| Android | TUN | eBPF、按用户选择应用、热点和 USB 共享接管 | [Root 模块](/guide/installation#android) |
-| Windows | TUN | 按进程分流、搜索已保存的 Wi-Fi | [MSI](/guide/installation#windows) |
-| Linux | TUN | 实验性 eBPF、按进程分流 | [DEB 或 RPM](/guide/installation#linux) |
+在 Android arm64 上安装 [Root 模块](/guide/installation#android)。默认使用 TUN，也可切换 eBPF、按用户选择应用或接管热点和 USB 共享流量。
 
-本机管理器和 [Web 面板](https://netproxy.store/panel/) 都能管理节点、订阅、策略组和规则。可用的入站能力取决于**运行代理的设备**，而不是打开面板的浏览器。
+模块内置 WebUI 和 [在线 Web 面板](https://netproxy.store/panel/) 都能管理节点、订阅、策略组和规则。浏览器可以运行在其他设备上，接管范围仍由 Android 模块决定。
 
 ## 从哪里开始
 

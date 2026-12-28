@@ -4,24 +4,13 @@
 
 同一目录布局的 V9 可直接更新，保留配置、节点与订阅。**先保存正在编辑的内容**，更新期间不要改配置或资源，代理可能短暂中断。
 
-完整版与 Lite 共用服务和数据目录，不能并排安装。用 Web 面板检查更新时，下载与当前版本类型对应的包，Lite 的文件名含 `_lite`。切换版本类型时直接安装目标包，Linux 同构建号切换需使用包管理器的重新安装功能。
+此前的完整版和 Lite 都可直接升级到同一个模块 ZIP，无需卸载模块。旧 Lite 的更新清单仍可使用。更新不会安装、覆盖或卸载已有 APK，不再使用时可自行卸载。
 
-Android 的模块更新清单按版本类型分开。切换到 Lite 不会卸载已有 APK；不需要时可自行卸载。原生管理器内更新下载的是完整版。
+覆盖升级会尽量恢复更新前的代理开关状态，不改开机自启。正常重启系统仍按开机自启设置处理。
 
-覆盖升级会尽量恢复更新前的代理开关状态，不改开机自启。Windows 和 Linux 从 9.1.x 升级时，旧版没有记录开关状态，升级后代理保持关闭，需要时请在仪表盘手动开启。后续升级若无法确认原状态，也不会自动开启代理。正常重启系统仍按开机自启设置处理。
+打开 Web 面板的 **设置 → 服务与更新 → 版本更新**，选择正式版或测试版，然后点 **检查更新**。只有构建号更高才会提示；确认后打开 GitHub Releases，不从浏览器安装，也不改变 Root 管理器的更新源。
 
-打开 **设置 → 服务与更新 → 版本更新**，选择正式版或测试版，然后点 **检查更新**。通道只保存在当前客户端，不改变 Root 管理器的更新源。只有构建号更高才会提示下载，切回正式版不会自动降级。
-
-| 入口 | 确认更新后 |
-| --- | --- |
-| Android | 模块 ZIP 保存到「下载」，尝试打开 KernelSU、APatch 或 Magisk。未跳转时手动选择该 ZIP 安装 |
-| Windows | 确认系统授权后，管理器退出。按安装向导完成更新，再从开始菜单打开 NetProxy |
-| Linux | 打开系统安装程序并退出管理器。没有图形安装程序时，按[安装说明](/guide/installation)手动更新 |
-| Web 面板 | 打开发布页。请在运行后台的设备上安装，不会从浏览器远程安装 |
-
-原生管理器下载后会核对文件大小与 SHA-256。校验值和安装包来自同一发布源，不等同于独立签名。也可手动下载[正式版](https://github.com/NetProxy-Project/NetProxy/releases/latest)或[测试版](https://github.com/NetProxy-Project/NetProxy/releases/tag/nightly)。手动更新桌面端前先退出管理器。
-
-旧版 Windows 更新时若提示「安装向导提前结束」，请退出管理器，在管理员 PowerShell 中运行 `msiexec.exe /i "安装包完整路径.msi" /norestart`。只需为安装程序授权，无需卸载旧版。
+可手动下载[正式版](https://github.com/NetProxy-Project/NetProxy/releases/latest)或[测试版](https://github.com/NetProxy-Project/NetProxy/releases/tag/nightly)的模块 ZIP，并在运行模块的 Android 设备上[更新](/guide/installation#android)。
 
 ::: warning 从 V8 升级到 V9
 先导出本地节点，另存订阅地址、认证信息和自定义规则。停止代理，卸载旧模块和旧管理器，重启 Android 设备，再[安装新版](/guide/installation#android)并重新导入。不要覆盖安装或还原整份旧目录。
@@ -29,13 +18,7 @@ Android 的模块更新清单按版本类型分开。切换到 Lite 不会卸载
 
 ## 安装位置和用户数据
 
-| 平台 | 用户数据目录 |
-| --- | --- |
-| Android | `/data/adb/netproxy` |
-| Windows | `%ProgramData%\NetProxy` |
-| Linux | `/var/lib/netproxy` |
-
-程序文件与数据分开。默认安装位置分别为 Android 的 `/data/adb/modules/netproxy`、Windows 的 `%ProgramFiles%\NetProxy` 和 Linux 的 `/opt/netproxy`。
+程序安装在 `/data/adb/modules/netproxy`，数据单独保存在 `/data/adb/netproxy`。
 
 日常迁移优先保存节点、订阅地址和自己改过的配置。需要完整备份时，先停代理并停止后台写入，再备份数据目录内的 `config/` 和 `data/`。文件中可能含有密钥和订阅凭据，不要公开上传。
 
@@ -63,7 +46,7 @@ Android 的模块更新清单按版本类型分开。切换到 Lite 不会卸载
 
 ## 卸载程序
 
-先在仪表盘停止代理，桌面端还应退出管理器。Android 在 Root 管理器里卸载模块，管理器 APK 需单独卸载；Windows 从系统的「已安装的应用」卸载；Linux 使用 `sudo apt remove netproxy` 或 `sudo dnf remove netproxy`。
+先在仪表盘停止代理，再在 Root 管理器里卸载模块。
 
 卸载程序与清空数据是两种操作。需要删除配置和订阅时，先在管理器中确认目标设备并完成数据清除，再卸载程序。
 

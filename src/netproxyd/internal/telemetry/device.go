@@ -1,9 +1,7 @@
 package telemetry
 
 import (
-	"crypto/hmac"
 	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"strconv"
@@ -13,29 +11,10 @@ import (
 // 仅保留系统版本及兼容性分桶，不接收完整机型或系统描述。
 type compatibility struct {
 	OSVersion     string `json:"os_version,omitzero"`
-	OSBuild       uint32 `json:"os_build,omitzero"`
-	Distribution  string `json:"distribution,omitzero"`
 	RootFramework string `json:"root_framework,omitzero"`
 	AndroidAPI    string `json:"android_api,omitzero"`
 	KernelSeries  string `json:"kernel_series,omitzero"`
 	Manufacturer  string `json:"manufacturer,omitzero"`
-}
-
-func desktopID(system, raw string) (string, error) {
-	value := strings.TrimSpace(raw)
-	if system == "windows" && len(value) == 36 && value[8] == '-' && value[13] == '-' && value[18] == '-' && value[23] == '-' {
-		value = strings.ReplaceAll(value, "-", "")
-	}
-	var id [16]byte
-	if len(value) != 32 {
-		return "", errors.New("统计设备标识无效")
-	}
-	if _, err := hex.Decode(id[:], []byte(value)); err != nil || id == [16]byte{} {
-		return "", errors.New("统计设备标识无效")
-	}
-	mac := hmac.New(sha256.New, []byte("NetProxy:telemetry:"+system))
-	mac.Write(id[:])
-	return hex.EncodeToString(mac.Sum(nil)), nil
 }
 
 func hashDeviceID(value string) (string, error) {

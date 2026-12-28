@@ -36,13 +36,14 @@ export function sourceAsset(release, identity) {
     throw new Error('主仓库必须已有对应 tag 的已发布正式 Release')
   }
   const zips = release.assets.filter((asset) => /\.zip$/i.test(asset.name))
-  const full = zips.find(asset => asset.name === identity.sourceName)
+  const module = zips.find(asset => asset.name === identity.sourceName)
+  // 历史正式版可能同时有 Lite；只验证和分发原模块包。
   const lite = identity.sourceName.replace(/\.zip$/, '_lite.zip')
-  if (!full || zips.length > 2 || (zips.length === 2 && !zips.some(asset => asset.name === lite))) {
+  if (!module || zips.length > 2 || (zips.length === 2 && !zips.some(asset => asset.name === lite))) {
     throw new Error('主仓库模块包与 tag 或构建号不一致')
   }
-  assetDigest(full)
-  return full
+  assetDigest(module)
+  return module
 }
 
 export function verifyExisting(release, identity, source) {

@@ -20,7 +20,6 @@ import androidx.compose.ui.unit.dp
 import com.fanjv.netproxy.core.config.ManagerPreferences
 import com.fanjv.netproxy.core.config.OfficialRelease
 import com.fanjv.netproxy.core.config.UpdateChannel
-import com.fanjv.netproxy.core.config.ReleaseInstaller
 import com.fanjv.netproxy.core.ui.component.*
 import com.fanjv.netproxy.core.api.ApiConnection
 import com.fanjv.netproxy.feature.settings.model.HostApi
@@ -31,7 +30,6 @@ import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 
@@ -42,7 +40,6 @@ internal fun ModuleSettingsScreen(
     viewModel: SettingsViewModel,
     back: () -> Unit,
     preferences: ManagerPreferences,
-    installer: ReleaseInstaller?,
     address: String,
     readConnection: suspend () -> ApiConnection,
     disconnect: () -> Unit,
@@ -54,7 +51,6 @@ internal fun ModuleSettingsScreen(
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var request by remember(address) { mutableStateOf<ResetRequest?>(null) }
-    val localInstaller = installer?.takeIf { it.platform == host?.platform }
     var channel by remember(preferences) { mutableStateOf(preferences.updateChannel) }
     val currentBuild = host?.takeIf { it.available }?.build
     var offer by remember(address, host?.build, host?.platform, channel) { mutableStateOf<OfficialRelease?>(null) }
@@ -178,7 +174,7 @@ internal fun ModuleSettingsScreen(
         })
     }
     if (!busy && api == null && request == null) offer?.let { update ->
-        ReleaseDialog(update, localInstaller) { message ->
+        ReleaseDialog(update) { message ->
             offer = null
             if (message != null) scope.launch { snackbar.notifyUser(message, isError = true) }
         }
@@ -217,56 +213,22 @@ internal fun ModuleSettingsScreen(
 }
 
 @Composable
-private fun ReleaseDialog(release: OfficialRelease, installer: ReleaseInstaller?, dismiss: (String?) -> Unit) {
+private fun ReleaseDialog(release: OfficialRelease, dismiss: (String?) -> Unit) {
     val uri = LocalUriHandler.current
-    val android = installer?.platform == "android"
-    var downloading by remember { mutableStateOf(false) }
-    var progress by remember { mutableStateOf(0) }
-    val saved = stringResource(Res.string.module_saved)
     val failed = stringResource(Res.string.module_update_failed)
-    val openFailed = stringResource(Res.string.module_installer_failed)
-    if (downloading && installer != null) {
-        LaunchedEffect(release) {
-            try {
-                installer.install(release) { progress = it }
-                dismiss(if (android) saved else null)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                dismiss(if (!android && progress == 100) openFailed else failed)
-            }
-        }
-    }
     AppDialog(true, title = stringResource(Res.string.module_available, release.displayVersion),
-        summary = stringResource(when {
-            installer == null -> Res.string.module_open_release
-            android -> Res.string.module_install_android
-            else -> Res.string.module_install_desktop
-        }),
+        summary = stringResource(Res.string.module_open_release),
         onDismissRequest = { dismiss(null) }) {
-        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            if (downloading) {
-                LinearProgressIndicator(progress = { progress / 100f })
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                AppDialogButton(stringResource(Res.string.common_cancel), modifier = Modifier.weight(1f),
-                    onClick = { dismiss(null) })
-                AppDialogButton(
-                    if (downloading) "$progress%" else stringResource(
-                        if (installer == null || android) Res.string.dashboard_download else Res.string.common_update
-                    ),
-                    modifier = Modifier.weight(1f), role = DialogActionRole.Primary, enabled = !downloading,
-                    onClick = {
-                        if (installer != null) downloading = true
-                        else {
-                            val opened = runCatching {
-                                uri.openUri("https://github.com/NetProxy-Project/NetProxy/releases/${release.channel.page}")
-                            }
-                            dismiss(if (opened.isFailure) failed else null)
-                        }
-                    },
-                )
-            }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            AppDialogButton(stringResource(Res.string.common_cancel), modifier = Modifier.weight(1f),
+                onClick = { dismiss(null) })
+            AppDialogButton(stringResource(Res.string.dashboard_download), modifier = Modifier.weight(1f),
+                role = DialogActionRole.Primary, onClick = {
+                    val opened = runCatching {
+                        uri.openUri("https://github.com/NetProxy-Project/NetProxy/releases/${release.channel.page}")
+                    }
+                    dismiss(if (opened.isFailure) failed else null)
+                })
         }
     }
 }

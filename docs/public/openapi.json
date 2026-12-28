@@ -4473,7 +4473,7 @@
           "version_code": { "type": "string" },
           "instance_id": { "type": "string" },
           "pid": { "type": "integer" },
-          "platform": { "type": "string" },
+          "platform": { "type": "string", "const": "android" },
           "core": {
             "type": "object",
             "description": "当前宿主所安装的 sing-box 构建信息。无法读取时省略。",
@@ -4497,11 +4497,10 @@
             "properties": {
               "inbound_backends": { "type": "array", "items": { "type": "string", "enum": ["ebpf", "tun"] }, "minItems": 1, "uniqueItems": true },
               "app_proxy": { "type": "boolean" },
-              "process_proxy": { "type": "boolean" },
+              "process_proxy": { "type": "boolean", "const": false },
               "network_matching": { "type": "boolean" },
               "auto_start": { "type": "boolean" },
-              "tun_auto_redirect": { "type": "boolean" },
-              "tun_fields": { "type": "array", "items": { "type": "string" }, "uniqueItems": true, "minItems": 1, "description": "受管 TUN 允许的字段。省略表示不额外限制内核原生字段。" }
+              "tun_auto_redirect": { "type": "boolean" }
             }
           },
           "memory": { "$ref": "#/components/schemas/Memory" }

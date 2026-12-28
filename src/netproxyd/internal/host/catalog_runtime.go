@@ -212,7 +212,7 @@ func validateCandidate(options Options, id string, document provider.Document, m
 	members := provider.Tags(document)
 	if len(members) > 0 {
 		if conflict := validateTUNProvider(document); conflict != nil {
-			network, err := inbound.LoadFor(options.InboundConfig, options.Platform)
+			network, err := inbound.Load(options.InboundConfig)
 			if err != nil {
 				return err
 			}

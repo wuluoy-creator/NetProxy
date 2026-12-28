@@ -172,7 +172,7 @@ func applyNetworkPolicy(ctx context.Context, options Options, modes moduleconfig
 			return result, err
 		}
 		result.RuntimeMode = runtimeMode
-		config, err := inbound.LoadFor(options.InboundConfig, options.Platform)
+		config, err := inbound.Load(options.InboundConfig)
 		if err != nil {
 			return result, err
 		}
@@ -188,7 +188,7 @@ func applyNetworkPolicy(ctx context.Context, options Options, modes moduleconfig
 		if err != nil {
 			return result, err
 		}
-		current, err := inbound.RuntimeDNSState(content, options.Platform)
+		current, err := inbound.RuntimeDNSState(content)
 		if err != nil {
 			return result, err
 		}

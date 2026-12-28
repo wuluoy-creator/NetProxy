@@ -54,9 +54,6 @@ func fakeSingBox(t *testing.T) string {
 			fakeSingBoxBuild.err = err
 			return
 		}
-		if runtime.GOOS == "windows" {
-			fakeSingBoxBuild.path += ".exe"
-		}
 		command := exec.Command("go", "build", "-o", fakeSingBoxBuild.path, "./testdata/fake-sing-box")
 		command.Dir = filepath.Dir(file)
 		if output, err := command.CombinedOutput(); err != nil {
@@ -73,9 +70,6 @@ func fakeAndroidPackages(t *testing.T) {
 	t.Helper()
 	directory := t.TempDir()
 	binary := filepath.Join(directory, "cmd")
-	if runtime.GOOS == "windows" {
-		binary += ".exe"
-	}
 	command := exec.Command("go", "build", "-o", binary, "../inbound/testdata/fake-package")
 	if output, err := command.CombinedOutput(); err != nil {
 		t.Fatalf("构建应用查询桩: %v %s", err, output)
@@ -776,7 +770,7 @@ func appendTestApp(ctx context.Context, options Options, name string) error {
 		return err
 	}
 	defer release()
-	cfg, err := inbound.LoadFor(options.InboundConfig, options.Platform)
+	cfg, err := inbound.Load(options.InboundConfig)
 	if err != nil {
 		return err
 	}
