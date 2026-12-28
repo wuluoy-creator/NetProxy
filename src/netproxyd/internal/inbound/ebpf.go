@@ -22,6 +22,9 @@ func validateEBPF(native option.EBPFInboundOptions) error {
 	if native.FakeIPICMP != "" && native.FakeIPICMP != "off" && native.FakeIPICMP != "reply" {
 		return validationError("ebpf.fakeip_icmp_invalid", "ebpf.fakeip_icmp", "FakeIP ICMP 模式只能是 off 或 reply")
 	}
+	if native.FakeIPICMP == "reply" && !shared && dataPlane(native.Local.DataPlane) == "cgroup" {
+		return validationError("ebpf.fakeip_icmp_invalid", "ebpf.fakeip_icmp", "FakeIP ICMP 应答需要本机 socket_assign 或启用共享网络；仅使用 cgroup 时请设为 off")
+	}
 	{
 		plane := dataPlane(native.Local.DataPlane)
 		if plane != "cgroup" && plane != "socket_assign" {

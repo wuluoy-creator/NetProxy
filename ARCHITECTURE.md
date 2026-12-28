@@ -194,6 +194,7 @@ app 关闭时保留原生 UID 筛选；开启时合并去重同向 UID/range，�
 
 - eBPF 的 `bypass_port` 与 `bypass_port_range` 按本机、共享两条路径分别比较端口集合。仅修改顺序、重复项或等价范围时仍保存模板，但不重载核心。
 - eBPF 数据路径由 `ebpf.local.enabled` 与 `ebpf.shared.enabled` 独立启用，选择 eBPF 时至少开启一条；本机 `data_plane` 只允许 `socket_assign/cgroup`，共享网络只允许 `socket_assign/packet_rewrite`。模块两路径缺省均显式投影为 `socket_assign`，不依赖核心的不同默认值；`cgroup` 和 `packet_rewrite` 为手动兼容选择，不接受旧 `tc` 别名或静默回退。禁用路径可保存全部偏好，但运行时只输出 `enabled: false`；`shared.allow_default_upstream_interface` 默认关闭，仅按用户配置允许同一上游接口接管。
+- eBPF 的 `fakeip_icmp=reply` 要求启用本机 `socket_assign` 或共享网络路径；单独使用本机 `cgroup` 无法看到 ICMP。仅预检本机 `cgroup` 时不探测 FakeIP 应答所需的 TC 能力。
 - 受管 TUN 固定 `auto_route=true`，地址必须有效。`auto_redirect` 默认关闭，可手动开启。不额外固定 MTU、stack、strict_route、marks 或 NFQUEUE 默认值。端口 bypass 使用主配置 route 的原生 pre-match 规则，不伪装成 TUN 字段或自动注入第四个 runtime。
 
 eBPF 本机与热点下游接管分别由 `local.enabled`、`shared.enabled` 控制。模板的两条路径都选 `socket_assign`；本机启用并使用 `respect_policy` DNS，共享路径关闭并保存 `hijack` DNS 与 `wlan2` 接口偏好。启用共享网络时必须配置至少一个下游接口。

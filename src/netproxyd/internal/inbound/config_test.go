@@ -447,6 +447,7 @@ func TestEBPFEnablementAndDisabledPathProjection(t *testing.T) {
 		`{"udp_timeout":"-1s"}`,
 		`{"udp_timeout":"4s"}`,
 		`{"fakeip_icmp":"legacy"}`,
+		`{"fakeip_icmp":"reply","local":{"enabled":true,"data_plane":"cgroup"},"shared":{"enabled":false,"interface":"wlan2"}}`,
 		`{"tc_priority":65536}`,
 	} {
 		config := fixture(t, "ebpf", "", "")

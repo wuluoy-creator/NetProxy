@@ -75,6 +75,12 @@
 
 eBPF `udp_timeout` 默认 `5m`，最小为 `5s`；可使用时长字符串或以秒为单位的 JSON 数字。此下限不适用于 TUN。
 
+### FakeIP ICMP 应答
+
+`fakeip_icmp` 默认 `off`。配置 FakeIP DNS 地址池后，可设为 `reply`，由本设备应答发往 FakeIP 的 ICMP Echo Request。收到应答不代表远端主机可达。
+
+应答需要启用本机 `socket_assign` 或共享网络路径。只有 `cgroup` 本机路径时不能开启；即使共享网络开启，本机 `cgroup` 路径也不会应答。预检仅在所选范围包含可应答的路径时检查这项能力。
+
 ## 原生筛选
 
 Android 本机支持 `include_uid`、`exclude_uid`、UID range、`include_android_user`、`include_package` 和 `exclude_package`。共用 `app` 开启时可叠加原生 UID/range，排除优先，UID 0 也可手动加入或排除；原生 package/user 筛选需关闭共用策略后使用。

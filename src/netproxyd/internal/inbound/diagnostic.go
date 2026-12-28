@@ -62,16 +62,19 @@ func ResolveProbeOptions(config option.EBPFInboundOptions, requestedMode string)
 	if len(config.Shared.Interface) > 0 {
 		interfaceName = config.Shared.Interface[0]
 	}
+	localPlane := dataPlane(config.Local.DataPlane)
+	// cgroup 的 socket hook 看不到 ICMP，只检查本机 cgroup 时不探测 TC 应答。
+	fakeIPICMP := config.FakeIPICMP == "reply" && (coreMode != "local" || localPlane == "socket_assign")
 	return ProbeOptions{
 		RequestedMode:   requested,
 		CoreMode:        coreMode,
-		LocalDataPlane:  dataPlane(config.Local.DataPlane),
+		LocalDataPlane:  localPlane,
 		SharedDataPlane: dataPlane(config.Shared.DataPlane),
 		Network:         network,
 		IPv6:            ipv6,
 		Interface:       interfaceName,
 		CgroupPath:      config.Local.CgroupPath,
-		FakeIPICMP:      config.FakeIPICMP == "reply",
+		FakeIPICMP:      fakeIPICMP,
 	}, nil
 }
 

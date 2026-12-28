@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -89,7 +90,7 @@ func TestRunProbeUsesResolvedOptionsAndPropagatesCancellation(t *testing.T) {
 }
 
 func TestResolveProbeOptionsSupportsExplicitScopes(t *testing.T) {
-	config := fixture(t, "ebpf", `{"type":"ebpf","tag":"netproxy-in","local":{"enabled":true,"data_plane":"socket_assign","ipv6":false},"shared":{"enabled":true,"data_plane":"socket_assign","ipv6":true,"interface":"wlan2"}}`, "")
+	config := fixture(t, "ebpf", `{"type":"ebpf","tag":"netproxy-in","fakeip_icmp":"reply","local":{"enabled":true,"data_plane":"socket_assign","ipv6":false},"shared":{"enabled":true,"data_plane":"socket_assign","ipv6":true,"interface":"wlan2"}}`, "")
 	native, err := config.EBPFOptions()
 	if err != nil {
 		t.Fatal(err)
@@ -98,7 +99,7 @@ func TestResolveProbeOptionsSupportsExplicitScopes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if local.CoreMode != "local" || !reflect.DeepEqual(local.Args(), []string{"tools", "ebpf", "status", "--mode", "local", "--local-data-plane", "socket_assign", "--network", "tcp,udp", "--ipv6=false", "--json"}) {
+	if local.CoreMode != "local" || !reflect.DeepEqual(local.Args(), []string{"tools", "ebpf", "status", "--mode", "local", "--local-data-plane", "socket_assign", "--network", "tcp,udp", "--ipv6=false", "--fakeip-icmp", "--json"}) {
 		t.Fatalf("unexpected local options: %#v", local)
 	}
 
@@ -106,7 +107,7 @@ func TestResolveProbeOptionsSupportsExplicitScopes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if shared.CoreMode != "shared" || !reflect.DeepEqual(shared.Args(), []string{"tools", "ebpf", "status", "--mode", "shared", "--shared-data-plane", "socket_assign", "--network", "tcp,udp", "--interface", "wlan2", "--json"}) {
+	if shared.CoreMode != "shared" || !reflect.DeepEqual(shared.Args(), []string{"tools", "ebpf", "status", "--mode", "shared", "--shared-data-plane", "socket_assign", "--network", "tcp,udp", "--fakeip-icmp", "--interface", "wlan2", "--json"}) {
 		t.Fatalf("unexpected shared options: %#v", shared)
 	}
 }
@@ -123,8 +124,12 @@ func TestProbeUsesConfiguredCgroupAndFakeIPICMP(t *testing.T) {
 		t.Fatal(probe.Args(), err)
 	}
 	shared, err := ResolveProbeOptions(native, "shared")
-	if err != nil || strings.Contains(strings.Join(shared.Args(), " "), "--cgroup-path") {
+	if err != nil || slices.Contains(shared.Args(), "--cgroup-path") || !slices.Contains(shared.Args(), "--fakeip-icmp") {
 		t.Fatal(shared.Args(), err)
+	}
+	local, err := ResolveProbeOptions(native, "local")
+	if err != nil || slices.Contains(local.Args(), "--fakeip-icmp") {
+		t.Fatal(local.Args(), err)
 	}
 }
 
