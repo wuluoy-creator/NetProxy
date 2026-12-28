@@ -166,9 +166,6 @@ func (f *coreFeed) sync() bool {
 		f.reset(state)
 	}
 	if next == f.identity && (next == 0 || topics == f.streamTopics) {
-		if changed && next == 0 {
-			f.unavailable("核心未运行")
-		}
 		return changed
 	}
 	client, err := f.h.server.options.ServiceAPI.Client()
@@ -292,25 +289,17 @@ func (f *coreFeed) refresh(topics int) {
 	ctx, cancel := context.WithTimeout(f.h.ctx, 3*time.Second)
 	defer cancel()
 	if topics&topicStatus != 0 {
-		data, err := service.ReadRecordedStatus(ctx, f.h.server.options.ServiceOptions())
+		data, err := service.ReadRecordedStatus(ctx, f.h.server.options.ServiceOptions(), f.identity != 0)
+		if f.identity == 0 {
+			// 即使记录显示 ready，面板也需要明确的 traffic 帧才能收齐快照。
+			f.unavailable("核心实时数据暂不可用")
+		}
 		f.statusReady = err == nil
 		if err != nil {
 			response := contract.Failure(ctx, err)
 			f.h.emitAt(topicStatus, "status", response, epoch)
 		} else {
 			f.status = data
-			if f.identity == 0 {
-				// 领域快照可读到尚未校准的 API，不能把旧实例的实时字段带入新身份。
-				f.status.ActiveBackend = nil
-				f.status.CoreStartedAtMillis = 0
-				f.status.MemoryPercent = nil
-				f.status.CPUPercent = nil
-				f.status.ConnectionsIn, f.status.ConnectionsOut = 0, 0
-				f.status.UploadTotal, f.status.DownloadTotal = 0, 0
-				if f.status.State != "stopped" {
-					f.status.OutboundMode = "unknown"
-				}
-			}
 			f.h.emitAt(topicStatus, "status", contract.Success("service.status", "服务状态", f.status), epoch)
 		}
 	}
@@ -377,7 +366,6 @@ func (f *coreFeed) consume(event coreEvent) bool {
 	}
 	if event.err != nil {
 		f.reset(current)
-		f.unavailable("核心控制接口暂不可用")
 		return true
 	}
 	if event.mode != nil {

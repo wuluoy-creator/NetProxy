@@ -84,20 +84,20 @@ type ModeState struct {
 
 // ReadStatus 读取模块状态并在服务就绪时合并 Service API 快照。
 func ReadStatus(ctx context.Context, options Options) (Status, error) {
-	return readStatus(ctx, options, serviceFindProcess)
+	return readStatus(ctx, options, serviceFindProcess, true)
 }
 
-// ReadRecordedStatus 仅验证已记录的核心，不扫描或认领其它进程。
-func ReadRecordedStatus(ctx context.Context, options Options) (Status, error) {
+// ReadRecordedStatus 仅验证已记录的核心，不扫描或认领其它进程；未校准时不读取实时状态。
+func ReadRecordedStatus(ctx context.Context, options Options, includeRuntime bool) (Status, error) {
 	return readStatus(ctx, options, func(path string, pid int) int {
 		if MatchesProcess(path, pid) {
 			return pid
 		}
 		return 0
-	})
+	}, includeRuntime)
 }
 
-func readStatus(ctx context.Context, options Options, findProcess func(string, int) int) (Status, error) {
+func readStatus(ctx context.Context, options Options, findProcess func(string, int) int, includeRuntime bool) (Status, error) {
 	options = normalizeOptions(options)
 	state, err := ReadRecordedState(options.StateFile)
 	if err != nil {
@@ -147,7 +147,9 @@ func readStatus(ctx context.Context, options Options, findProcess func(string, i
 	}
 
 	if status.State == "ready" {
-		mergeRuntimeStatus(ctx, options, &status, state)
+		if includeRuntime {
+			mergeRuntimeStatus(ctx, options, &status, state)
+		}
 		status.UptimeSeconds = UptimeSeconds(status.ReadyAt, time.Now())
 	} else if status.State == "stopped" {
 		// 服务未运行时没有核心实时模式，展示持久化配置作为下一次启动模式。

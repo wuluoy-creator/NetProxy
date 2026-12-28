@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"bufio"
 	"context"
 	"encoding/json"
 	"errors"
@@ -323,6 +324,76 @@ func TestFeedDoesNotRefreshOnEveryFailedCalibration(t *testing.T) {
 	}
 	if !f.sync() {
 		t.Fatal("遗漏停服变更")
+	}
+}
+
+func TestUncalibratedCoreSSESendsCompleteFallback(t *testing.T) {
+	pid := os.Getppid()
+	path, err := os.Readlink(fmt.Sprintf("/proc/%d/exe", pid))
+	if err != nil {
+		t.Skip("需要 Linux 进程信息")
+	}
+	s := resourceFixture(t)
+	var calibrations, unverifiedReads atomic.Int32
+	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/daemon.StartedService/GetVersion" {
+			calibrations.Add(1)
+		} else {
+			unverifiedReads.Add(1)
+		}
+		w.WriteHeader(http.StatusServiceUnavailable)
+	}))
+	defer api.Close()
+	s.options.SingBoxPath, s.options.ServiceAPI = path, apitest.Runtime(t, api.URL)
+	if err := host.WriteServiceState(s.options.StateFile, "ready", int64(pid), 1, 1, "", host.ServiceIdentity{Backend: "tun", StartedAtMillis: 1000}); err != nil {
+		t.Fatal(err)
+	}
+	panel := httptest.NewServer(s)
+	defer panel.Close()
+	defer s.stopEvents()
+	for _, phase := range []string{"首次订阅", "重连"} {
+		t.Run(phase, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(t.Context(), 2*time.Second)
+			defer cancel()
+			req, err := http.NewRequestWithContext(ctx, http.MethodGet, panel.URL+"/api/v1/events?topics=status,traffic", nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			req.Host = s.config.Listen
+			req.Header.Set("Authorization", "Bearer "+s.config.Secret)
+			started := time.Now()
+			response, err := panel.Client().Do(req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer response.Body.Close()
+			if response.StatusCode != http.StatusOK {
+				t.Fatal(response.Status)
+			}
+			pending := map[string]string{"status": `"outbound_mode":"unknown"`, "traffic": `"available":false`}
+			var name string
+			scan := bufio.NewScanner(response.Body)
+			for len(pending) != 0 && scan.Scan() {
+				if event, ok := strings.CutPrefix(scan.Text(), "event: "); ok {
+					name = event
+				}
+				if data, ok := strings.CutPrefix(scan.Text(), "data: "); ok {
+					if fragment, want := pending[name]; want {
+						if !strings.Contains(data, fragment) || (name == "status" && !strings.Contains(data, `"state":"ready"`)) {
+							t.Fatalf("未校准时的 %s 快照错误: %s", name, data)
+						}
+						delete(pending, name)
+					}
+				}
+			}
+			if len(pending) != 0 {
+				t.Fatalf("%s 后仍缺少事件 %v，读取错误 %v", time.Since(started).Round(time.Millisecond), pending, scan.Err())
+			}
+			t.Logf("收齐降级快照用时 %s", time.Since(started).Round(time.Millisecond))
+		})
+	}
+	if calibrations.Load() == 0 || unverifiedReads.Load() != 0 {
+		t.Fatalf("校准请求 %d 次，未校准的核心读请求 %d 次", calibrations.Load(), unverifiedReads.Load())
 	}
 }
 
