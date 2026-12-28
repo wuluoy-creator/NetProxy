@@ -354,6 +354,9 @@ func TestRootPolicyRespectsNativeAndroidUserScope(t *testing.T) {
 		if _, err := config.BuildWithResolver(nil); err == nil {
 			t.Fatal("Root 冲突未阻止运行时生成")
 		}
+		if _, err := config.EffectiveContent(); err == nil {
+			t.Fatal("Root 冲突未阻止比较有效配置")
+		}
 		config.RootPolicy = "exclude"
 		if _, err := config.BuildWithResolver(nil); err != nil {
 			t.Fatal(err)

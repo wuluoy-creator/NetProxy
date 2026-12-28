@@ -149,15 +149,12 @@ func (c Config) BuildWithResolver(resolve PackageUIDResolver) (BuildResult, erro
 	if err := c.validateOuter(); err != nil {
 		return BuildResult{}, err
 	}
-	if err := c.validateSection(c.Backend); err != nil {
-		return BuildResult{}, err
-	}
 	var content []byte
 	var resolution PackageUIDResolution
 	var err error
 	switch c.Backend {
 	case "ebpf":
-		native, nativeErr := c.EBPFOptions()
+		native, nativeErr := c.validateEBPFSection()
 		if nativeErr != nil {
 			return BuildResult{}, nativeErr
 		}
@@ -188,7 +185,7 @@ func (c Config) BuildWithResolver(resolve PackageUIDResolver) (BuildResult, erro
 			content, err = marshalNative(ebpfInbound{Type: "ebpf", Tag: Tag, EBPFInboundOptions: native})
 		}
 	case "tun":
-		native, nativeErr := c.TUNOptions()
+		native, nativeErr := c.validateTUNSection()
 		if nativeErr != nil {
 			return BuildResult{}, nativeErr
 		}
@@ -249,16 +246,13 @@ func (c Config) EffectiveContent() ([]byte, error) {
 	if err := c.validateOuter(); err != nil {
 		return nil, err
 	}
-	if err := c.validateSection(c.Backend); err != nil {
-		return nil, err
-	}
 	app := c.App
 	var content []byte
 	var err error
 	switch c.Backend {
 	case "ebpf":
 		var native option.EBPFInboundOptions
-		native, err = c.EBPFOptions()
+		native, err = c.validateEBPFSection()
 		if err != nil {
 			return nil, err
 		}
@@ -277,7 +271,7 @@ func (c Config) EffectiveContent() ([]byte, error) {
 		}
 	case "tun":
 		var native option.TunInboundOptions
-		native, err = c.TUNOptions()
+		native, err = c.validateTUNSection()
 		if err != nil {
 			return nil, err
 		}

@@ -254,37 +254,40 @@ func validateIdentity(kind, tag, section string) error {
 func (c Config) validateSection(section string) error {
 	switch section {
 	case "ebpf":
-		native, err := c.EBPFOptions()
-		if err != nil {
-			return err
-		}
-		local, _ := native.EffectiveEnablement()
-		if local {
-			if err := c.validateRootUsers(native.Local.IncludeAndroidUser); err != nil {
-				return err
-			}
-		}
-		if local && c.App.Enabled {
-			return validateAppFilters(native.Local.IncludeAndroidUser, native.Local.IncludePackage, native.Local.ExcludePackage)
-		}
+		_, err := c.validateEBPFSection()
+		return err
 	case "tun":
-		native, err := c.TUNOptions()
-		if err != nil {
-			return err
-		}
-		if err := c.validateRootUsers(native.IncludeAndroidUser); err != nil {
-			return err
-		}
-		if c.App.Enabled {
-			return validateAppFilters(native.IncludeAndroidUser, native.IncludePackage, native.ExcludePackage)
-		}
+		_, err := c.validateTUNSection()
+		return err
 	}
 	return nil
 }
 
-func (c Config) validateRootUsers(users []int) error {
+func (c Config) validateEBPFSection() (option.EBPFInboundOptions, error) {
+	native, err := c.EBPFOptions()
+	if err != nil {
+		return native, err
+	}
+	if local, _ := native.EffectiveEnablement(); local {
+		err = c.validateLocalPolicy(native.Local.IncludeAndroidUser, native.Local.IncludePackage, native.Local.ExcludePackage)
+	}
+	return native, err
+}
+
+func (c Config) validateTUNSection() (option.TunInboundOptions, error) {
+	native, err := c.TUNOptions()
+	if err != nil {
+		return native, err
+	}
+	return native, c.validateLocalPolicy(native.IncludeAndroidUser, native.IncludePackage, native.ExcludePackage)
+}
+
+func (c Config) validateLocalPolicy(users []int, includePackages, excludePackages []string) error {
 	if c.RootPolicy == "include" && len(users) > 0 && !slices.Contains(users, 0) {
 		return validationError("inbound.root_user_conflict", "root_policy", "接管 Root 进程需在原生 include_android_user 中包含 Android 用户 0")
+	}
+	if c.App.Enabled {
+		return validateAppFilters(users, includePackages, excludePackages)
 	}
 	return nil
 }
