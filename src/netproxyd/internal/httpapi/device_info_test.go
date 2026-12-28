@@ -2,7 +2,10 @@ package httpapi
 
 import (
 	"net"
+	"net/netip"
 	"testing"
+
+	"github.com/NetProxy-Project/NetProxy/src/netproxyd/internal/worker"
 )
 
 func TestDeviceIPv4Selection(t *testing.T) {
@@ -20,22 +23,15 @@ func TestDeviceIPv4Selection(t *testing.T) {
 		{"未找到可用 IPv4", "b", "", []net.Flags{0, net.FlagUp}, [][]string{{"10.0.0.2/24"}, {"0.0.0.0/32", "127.0.0.1/8", "224.0.0.1/32", "255.255.255.255/32", "fd00::1/64"}}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			var interfaces []net.Interface
+			var interfaces []worker.NetworkInterface
 			for i, flags := range tt.flags {
-				interfaces = append(interfaces, net.Interface{Index: i + 1, Name: string(rune('a' + i)), Flags: flags})
-			}
-			got := selectDeviceIPv4(interfaces, tt.active, func(iface *net.Interface) ([]net.Addr, error) {
-				var addresses []net.Addr
-				for _, cidr := range tt.addrs[iface.Index-1] {
-					ip, network, err := net.ParseCIDR(cidr)
-					if err != nil {
-						t.Fatal(err)
-					}
-					network.IP = ip
-					addresses = append(addresses, network)
+				iface := worker.NetworkInterface{Name: string(rune('a' + i)), Flags: flags}
+				for _, cidr := range tt.addrs[i] {
+					iface.IPv4 = append(iface.IPv4, netip.MustParsePrefix(cidr).Addr())
 				}
-				return addresses, nil
-			})
+				interfaces = append(interfaces, iface)
+			}
+			got := selectDeviceIPv4(interfaces, tt.active)
 			if got != tt.want {
 				t.Errorf("device IPv4 = %q; want %q", got, tt.want)
 			}
