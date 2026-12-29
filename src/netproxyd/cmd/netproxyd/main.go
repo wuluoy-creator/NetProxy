@@ -86,6 +86,9 @@ func run(ctx context.Context, args []string) error {
 		logger.Print(logfile.FormatEntry(logfile.Entry{Level: "ERROR", Component: component, Event: event, Result: "failed", Message: err.Error()}))
 	}
 	opts.Initialize = func(ctx context.Context) error {
+		if err := host.EnsureRootCgroup(os.Getpid()); err != nil {
+			report("worker", "worker.cgroup", fmt.Errorf("netproxyd 无法加入 root cgroup: %w", err))
+		}
 		if err := recoverReset(layout); err != nil {
 			return err
 		}

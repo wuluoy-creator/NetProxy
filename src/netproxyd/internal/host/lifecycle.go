@@ -127,7 +127,7 @@ func startService(ctx context.Context, options Options, trigger string) error {
 		return fmt.Errorf("读取服务状态失败: %w", stateErr)
 	}
 	if pid := service.FindProcess(options.SingBoxPath, int(state.PID)); pid > 0 {
-		if err := ensureSingBoxRootCgroup(pid); err != nil {
+		if err := EnsureRootCgroup(pid); err != nil {
 			message := "sing-box 无法加入 root cgroup"
 			stateErr := writeServiceState(options.StateFile, "failed", int64(pid), state.StartedAt, 0, message)
 			logService(options, "ERROR", "service.cgroup", "failed", "%s: %v", message, err)
@@ -231,7 +231,7 @@ func startCore(ctx context.Context, options Options, trigger string, prepared Pr
 	}
 	pid := command.Process.Pid
 	stage = "cgroup"
-	if err := ensureSingBoxRootCgroup(pid); err != nil {
+	if err := EnsureRootCgroup(pid); err != nil {
 		_ = logFile.Close()
 		cause := &lifecycleFailure{"service.cgroup_failed", "sing-box 无法加入 root cgroup: " + err.Error(), err}
 		return failServiceStart(options, pid, 0, cause.code, "", checkpoint.failure(logFile.Name(), cause))
