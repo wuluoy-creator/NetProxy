@@ -72,6 +72,9 @@ test('默认配置只提供 Proxy 和 Auto 策略组，开启统一延迟，DNS 
   expected.route.rules.push({ clash_mode: 'Rule', action: 'route', outbound: expected.route.final })
   const directIndex = expected.route.rules.findIndex(rule => rule.clash_mode === 'Direct')
   expected.route.rules.unshift(...expected.route.rules.splice(directIndex, 1))
+  // 53 端口不需要嗅探，仍由同一条 DNS 接管规则处理。
+  const sniffIndex = expected.route.rules.findIndex(rule => rule.action === 'sniff')
+  expected.route.rules[sniffIndex] = { port: 53, invert: true, action: 'sniff' }
   const sets = expected.route.rule_set.find(rule => list(rule.tag).includes('geosite/google'))
   sets.tag = [...sets.tag.filter(tag => tag !== 'geoip/telegram'), 'geosite/bilibili']
   const resolve = expected.route.rules.findIndex(rule => rule.action === 'resolve')

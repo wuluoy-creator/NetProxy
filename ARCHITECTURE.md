@@ -337,7 +337,7 @@ Web 面板的界面和业务逻辑按 `core/`、`feature/`、`navigation/` 组�
 - 受管端点的 `control_url` 决定控制服务器，官方服务省略该字段。关闭组网前在 `netproxy/last_tailscale_control_url` 保留上次选择，只在重新开启时读取恢复。登录链接按已就绪核心的控制服务器校验来源，密钥提交必须与重载候选端点的地址一致。
 - 路由表单只读写 singbox/config.json：单条件规则写入 route.rules，可选同步纯域名条件到 dns.rules。两个数组共享一次 revision 检查和配置事务。列表分组不改变执行顺序，打开编辑弹窗时核对 revision；冲突后不复用旧位置或自动重试。
 - 默认插入位置在全局模式和 DNS 接管之后、内置站点分流之前。无法推断时由用户选择路由插入位置。保留多条件、logical、invert 和其他原生字段，不维护规则数据库。
-- 默认 DNS 在查询前按域名选服务器，不做响应预查询。与 Route 共享域名优先级；IP、应用、端口和含 IP 的混合规则集只进入 Route，不能用 ENABLE_DEPRECATED_* 绕过核心检查。
+- 默认 Route 先匹配 Direct；目标端口为 53 时跳过嗅探，由同一条 `hijack-dns` 规则接管。其他端口仍嗅探，并可按 `protocol: dns` 接管。默认 DNS 在查询前按域名选服务器，不做响应预查询。与 Route 共享域名优先级；IP、应用、端口和含 IP 的混合规则集只进入 Route，不能用 ENABLE_DEPRECATED_* 绕过核心检查。
 
 ## 构建与发布
 

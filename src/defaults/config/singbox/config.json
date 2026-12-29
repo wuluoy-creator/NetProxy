@@ -87,7 +87,7 @@
     ],
     "rules": [
       { "clash_mode": "Direct", "action": "route", "outbound": "direct" },
-      { "action": "sniff" },
+      { "port": 53, "invert": true, "action": "sniff" },
       { "type": "logical", "mode": "or", "rules": [{ "port": 53 }, { "protocol": "dns" }], "action": "hijack-dns" },
       { "clash_mode": "Proxy", "action": "route", "outbound": "Proxy" },
       { "rule_set": ["Ads_AWAvenue", "geosite/category-ads-all"], "action": "reject" },
