@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -30,9 +31,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.text.style.TextOverflow
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
 import com.fanjv.netproxy.shared.resources.*
@@ -48,6 +52,7 @@ import com.fanjv.netproxy.core.ui.component.rememberBlurBackdrop
 import com.fanjv.netproxy.core.ui.component.appBarOverscroll
 import com.fanjv.netproxy.core.ui.formatOneDecimal
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
@@ -115,72 +120,70 @@ fun CatalogDashboardContent(
                     .fillMaxSize()
                     .scrollEndHaptic()
                     .appBarOverscroll(scrollBehavior)
-                    .nestedScroll(scrollBehavior.nestedScrollConnection)
-                    .padding(horizontal = 12.dp),
-                contentPadding = innerPadding.pageListPadding(bottomPadding),
+                    .nestedScroll(scrollBehavior.nestedScrollConnection),
+                contentPadding = innerPadding.pageListPadding(bottomPadding, top = 12.dp, horizontal = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
                 overscrollEffect = null
             ) {
-                if (state.connection != null && !state.connected) {
-                    item {
-                        StatusCard(
-                            stringResource(if (availability?.state == ApiConnectionState.UNAUTHORIZED)
-                                Res.string.module_key_rejected else Res.string.no_module_title),
-                            Modifier.padding(top = 12.dp), stringResource(Res.string.no_module_summary), onClick = onReconnect,
+                item("service") {
+                    // 连接故障属于首项，出现时不能被列表锚点留在视口上方。
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        if (state.connection != null && !state.connected) {
+                            StatusCard(
+                                stringResource(if (availability?.state == ApiConnectionState.UNAUTHORIZED)
+                                    Res.string.module_key_rejected else Res.string.no_module_title),
+                                summary = stringResource(Res.string.no_module_summary), onClick = onReconnect,
+                            )
+                        } else if ((!state.serviceStatusKnown || state.serviceState == "failed") && state.serviceError.isNotBlank()) {
+                            StatusCard(
+                                stringResource(if (state.serviceState == "failed") Res.string.dashboard_start_failed
+                                    else Res.string.dashboard_service_status_unavailable),
+                                summary = stringResource(Res.string.error_view_details),
+                            ) { detail = state.serviceError }
+                        }
+                        val serviceSummary = when {
+                            state.isStarting -> stringResource(Res.string.service_starting)
+                            state.isStopping -> stringResource(Res.string.service_stopping)
+                            state.connected && !state.loading && !state.serviceStatusKnown &&
+                                (state.serviceError.isNotBlank() || !state.showRunningCard) ->
+                                stringResource(Res.string.dashboard_service_status_unavailable)
+                            state.isReady -> stringResource(
+                                Res.string.dashboard_service_up,
+                                formatUptime(state.uptimeSeconds)
+                            )
+                            state.serviceState == "failed" -> stringResource(Res.string.dashboard_service_failed)
+                            state.serviceStatusKnown -> stringResource(Res.string.dashboard_service_stopped)
+                            else -> "—"
+                        }
+                        val samples = state.trafficSamples.takeIf { state.serviceStatusKnown }.orEmpty()
+                        val latest = samples.lastOrNull()
+                        SpeedChartCard(
+                            downloadSpeed = latest?.let { formatRate(it.downloadBytesPerSecond) } ?: "—",
+                            uploadSpeed = latest?.let { formatRate(it.uploadBytesPerSecond) } ?: "—",
+                            trafficSamples = samples,
+                            statusSummary = serviceSummary,
+                            isRunning = state.showRunningCard,
+                            serviceControlEnabled = state.canToggleService,
+                            onToggleService = onToggleService,
                         )
-                    }
-                } else if ((!state.serviceStatusKnown || state.serviceState == "failed") && state.serviceError.isNotBlank()) {
-                    item {
-                        StatusCard(
-                            stringResource(if (state.serviceState == "failed") Res.string.dashboard_start_failed
-                                else Res.string.dashboard_service_status_unavailable),
-                            Modifier.padding(top = 12.dp), stringResource(Res.string.error_view_details),
-                        ) { detail = state.serviceError }
                     }
                 }
 
-                item {
-                    val serviceSummary = when {
-                        state.isStarting -> stringResource(Res.string.service_starting)
-                        state.isStopping -> stringResource(Res.string.service_stopping)
-                        state.connected && !state.loading && !state.serviceStatusKnown &&
-                            (state.serviceError.isNotBlank() || !state.showRunningCard) ->
-                            stringResource(Res.string.dashboard_service_status_unavailable)
-                        state.isReady -> stringResource(
-                            Res.string.dashboard_service_up,
-                            formatUptime(state.uptimeSeconds)
-                        )
-                        state.serviceState == "failed" -> stringResource(Res.string.dashboard_service_failed)
-                        state.serviceStatusKnown -> stringResource(Res.string.dashboard_service_stopped)
-                        else -> "—"
-                    }
-                    SpeedChartCard(
-                        downloadSpeed = if (state.serviceStatusKnown) formatRate(state.downloadBytesPerSecond) else "—",
-                        uploadSpeed = if (state.serviceStatusKnown) formatRate(state.uploadBytesPerSecond) else "—",
-                        trafficSamples = if (state.serviceStatusKnown) state.trafficSamples else emptyList(),
-                        statusSummary = serviceSummary,
-                        isRunning = state.showRunningCard,
-                        serviceControlEnabled = state.canToggleService,
-                        modifier = Modifier.padding(top = 12.dp),
-                        onToggleService = onToggleService,
-                    )
-                }
-
-                item { Spacer(Modifier.height(12.dp)) }
-                item {
+                item("resources") {
                     SystemStatsSection(
                         cpuUsage = state.cpuUsage.takeIf { state.serviceStatusKnown },
                         memoryUsage = state.memoryUsage.takeIf { state.serviceStatusKnown },
                     )
                 }
 
-                item { Spacer(Modifier.height(12.dp)) }
-                item {
+                item("network") {
                     AppContentCard(modifier = Modifier.fillMaxWidth()) {
                         InfoRow(
                             title = stringResource(Res.string.dashboard_lan_ip),
                             content = state.internalIp.takeIf { it.isNotBlank() }
                                 ?: "—",
                         )
+                        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                         val uploadTotal = formatBytes(state.uploadTotal)
                         val downloadTotal = formatBytes(state.downloadTotal)
                         InfoRow(
@@ -191,8 +194,7 @@ fun CatalogDashboardContent(
                     }
                 }
 
-                item { Spacer(Modifier.height(12.dp)) }
-                item {
+                item("mode") {
                     AppContentCard(modifier = Modifier.fillMaxWidth()) {
                         val modeValues = state.availableOutboundModes
                         val selectedModeIndex = modeValues.indexOf(state.outboundMode)
@@ -231,12 +233,12 @@ private fun SystemStatsSection(cpuUsage: Float?, memoryUsage: Float?) {
         ResourceUsageCard(
             modifier = Modifier.weight(1f),
             title = stringResource(Res.string.cpu_usage),
-            value = cpuUsage?.let { "${formatOneDecimal(it.toDouble())}%" } ?: "—",
+            usage = cpuUsage,
         )
         ResourceUsageCard(
             modifier = Modifier.weight(1f),
             title = stringResource(Res.string.mem_usage),
-            value = memoryUsage?.let { "${formatOneDecimal(it.toDouble())}%" } ?: "—",
+            usage = memoryUsage,
         )
     }
 }
@@ -245,7 +247,7 @@ private fun SystemStatsSection(cpuUsage: Float?, memoryUsage: Float?) {
 private fun ResourceUsageCard(
     modifier: Modifier,
     title: String,
-    value: String,
+    usage: Float?,
 ) {
     AppContentCard(
         modifier = modifier,
@@ -254,14 +256,23 @@ private fun ResourceUsageCard(
         Text(
             text = title,
             style = MiuixTheme.textStyles.body2,
-            color = colorScheme.onSurface,
+            color = colorScheme.onSurfaceVariantSummary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
         Text(
-            text = value,
-            modifier = Modifier.padding(top = 8.dp),
+            text = usage?.let { "${formatOneDecimal(it.toDouble())}%" } ?: "—",
+            modifier = Modifier.padding(top = 4.dp),
             style = MiuixTheme.textStyles.headline1,
-            color = colorScheme.onSurfaceVariantSummary,
+            color = colorScheme.onSurface,
         )
+        Box(Modifier.padding(top = 8.dp).fillMaxWidth().height(4.dp)
+            .background(colorScheme.onSurface.copy(alpha = 0.08f), CircleShape)) {
+            if (usage != null) {
+                Spacer(Modifier.fillMaxWidth((usage / 100f).coerceIn(0f, 1f)).fillMaxHeight()
+                    .background(colorScheme.primary, CircleShape))
+            }
+        }
     }
 }
 

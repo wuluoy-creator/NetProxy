@@ -10,10 +10,127 @@
     html, body, #netproxy { margin: 0; width: 100%; height: 100%; }
     html { color-scheme: light dark; font: 16px system-ui, sans-serif; }
     body { background: Canvas; overflow: hidden; }
+    #netproxy-startup {
+      --base: #f4f8f9;
+      --glow: #cdecee;
+      --card: #ffffff;
+      --ink: #15272d;
+      --muted: #425960;
+      --rim: #dce7e9;
+      --accent: #006b79;
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      display: grid;
+      place-items: center;
+      box-sizing: border-box;
+      padding: 1.25rem;
+      padding-top: max(1.25rem, env(safe-area-inset-top));
+      padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
+      background: radial-gradient(ellipse at 50% 0%, var(--glow), transparent 70%), var(--base);
+      color: var(--ink);
+    }
+    @media (prefers-color-scheme: dark) {
+      #netproxy-startup {
+        --base: #101719;
+        --glow: #163438;
+        --card: #192326;
+        --ink: #e6f1f2;
+        --muted: #acbec1;
+        --rim: #304044;
+        --accent: #88dce4;
+      }
+    }
+    .startup-card {
+      box-sizing: border-box;
+      width: min(100%, 20rem);
+      padding: 1.5rem;
+      border: 1px solid var(--rim);
+      border-radius: 1.75rem;
+      background: var(--card);
+      text-align: center;
+    }
+    .startup-mark {
+      display: inline-grid;
+      place-items: center;
+      width: 3rem;
+      height: 3rem;
+      border-radius: 1rem;
+      background: var(--glow);
+      color: var(--accent);
+    }
+    .startup-card h1 { margin: .5rem 0 1rem; font-size: 1.5rem; font-weight: 650; }
+    .startup-progress {
+      width: 4rem;
+      height: .25rem;
+      overflow: hidden;
+      margin: 0 auto;
+      border-radius: 1rem;
+      background: var(--rim);
+    }
+    .startup-progress::after {
+      display: block;
+      content: "";
+      width: 50%;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--accent);
+      animation: startup-slide 1.2s ease-in-out infinite alternate;
+    }
+    @keyframes startup-slide { from { transform: translateX(0); } to { transform: translateX(100%); } }
+    @media (prefers-reduced-motion: reduce) { .startup-progress::after { animation: none; } }
+    .startup-error p { margin: 0; color: var(--muted); }
+    .startup-error a { display: inline-block; margin-top: .5rem; padding: .5rem; color: var(--accent); }
   </style>
-  <script defer src="./netproxy.js"></script>
+  <noscript><style>.startup-progress { display: none; } .startup-error[hidden] { display: block; }</style></noscript>
+  <script>
+    (() => {
+      const messages = ${netproxyStartupMessages}
+      const language = (navigator.language || 'en').toLowerCase()
+      const locale = [language, language.split('-')[0]].find(key => Object.prototype.hasOwnProperty.call(messages, key)) || 'en'
+      document.documentElement.lang = locale
+
+      const listeners = new AbortController()
+      const fail = () => {
+        const error = document.getElementById('netproxy-startup-error')
+        if (!error) {
+          document.addEventListener('DOMContentLoaded', fail, { once: true, signal: listeners.signal })
+          return
+        }
+        const [failed, retry] = messages[locale]
+        error.querySelector('p').textContent = failed
+        error.querySelector('a').textContent = retry
+        document.getElementById('netproxy-startup-progress').hidden = true
+        error.hidden = false
+      }
+      window.addEventListener('error', event => {
+        if (event instanceof ErrorEvent || event.target.id === 'netproxy-bundle') fail()
+      }, { capture: true, signal: listeners.signal })
+      window.addEventListener('unhandledrejection', fail, { signal: listeners.signal })
+      document.addEventListener('netproxy-ready', () => {
+        listeners.abort()
+        requestAnimationFrame(() => document.getElementById('netproxy-startup')?.remove())
+      }, { once: true })
+    })()
+  </script>
+  <script id="netproxy-bundle" defer src="./netproxy.js"></script>
 </head>
 <body>
+  <main id="netproxy-startup">
+    <div class="startup-card">
+      <span class="startup-mark" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 7h14m-4-4 4 4-4 4M19 17H5m4-4-4 4 4 4"/>
+        </svg>
+      </span>
+      <h1>NetProxy</h1>
+      <div id="netproxy-startup-progress" class="startup-progress" role="progressbar" aria-label="NetProxy"></div>
+      <div id="netproxy-startup-error" class="startup-error" hidden>
+        <p role="alert">${netproxyStartupFailed}</p>
+        <a href="">${netproxyStartupRetry}</a>
+      </div>
+    </div>
+  </main>
   <div id="netproxy"></div>
 </body>
 </html>

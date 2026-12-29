@@ -5,11 +5,15 @@ import (
 	"net/netip"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 
 	"github.com/NetProxy-Project/NetProxy/src/netproxyd/internal/paths"
 )
+
+// 只缓存 webpack 与分发任务生成的内容指纹资源，入口和稳定路径继续使用 no-store。
+var versionedPanelAsset = regexp.MustCompile(`^(netproxy\.[0-9a-f]{20}\.js|[0-9a-f]{20}\.wasm)$`)
 
 func localPanelRequest(r *http.Request) bool {
 	peer, err := netip.ParseAddrPort(r.RemoteAddr)
@@ -46,6 +50,9 @@ func (s *Server) servePanel(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("X-Frame-Options", "DENY")
 	w.Header().Set("Cross-Origin-Resource-Policy", "same-origin")
+	if versionedPanelAsset.MatchString(name) {
+		w.Header().Set("Cache-Control", "private, max-age=31536000, immutable")
+	}
 	switch filepath.Ext(name) {
 	case ".wasm":
 		w.Header().Set("Content-Type", "application/wasm")

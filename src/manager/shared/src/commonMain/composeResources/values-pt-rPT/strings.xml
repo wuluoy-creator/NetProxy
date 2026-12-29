@@ -834,6 +834,7 @@
     <string name="activity_clear_warning">Eliminar todo o histórico de consumo deste dispositivo? As definições de registo e as ligações ativas não serão alteradas.</string>
     <string name="activity_earlier">Período anterior</string>
     <string name="activity_later">Período seguinte</string>
+    <string name="web_startup_failed">Não foi possível carregar o painel.</string>
     <string name="common_retry">Tentar novamente</string>
     <string name="error_details">Detalhes do erro</string>
     <string name="error_view_details">Ver detalhes do erro</string>

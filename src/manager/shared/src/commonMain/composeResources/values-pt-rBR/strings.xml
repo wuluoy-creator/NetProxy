@@ -854,6 +854,7 @@
     <string name="activity_clear_warning">Excluir todo o histórico deste dispositivo? As conexões ativas e o registro não serão alterados.</string>
     <string name="activity_earlier">Período anterior</string>
     <string name="activity_later">Próximo período</string>
+    <string name="web_startup_failed">Não foi possível carregar o painel.</string>
     <string name="common_retry">Tentar novamente</string>
     <string name="error_details">Detalhes do erro</string>
     <string name="error_view_details">Ver detalhes do erro</string>

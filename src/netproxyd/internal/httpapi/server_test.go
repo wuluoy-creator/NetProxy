@@ -149,7 +149,9 @@ func TestLocalPanel(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(dir, "assets"), 0755); err != nil {
 		t.Fatal(err)
 	}
-	for _, file := range []string{"index.html", "app.js", "assets/app.wasm", "../outside"} {
+	const script = "netproxy.0123456789abcdef0123.js"
+	const wasm = "0123456789abcdef0123.wasm"
+	for _, file := range []string{"index.html", "app.js", "assets/app.wasm", script, wasm, "../outside"} {
 		if err := os.WriteFile(filepath.Join(dir, file), []byte(file), 0644); err != nil {
 			t.Fatal(err)
 		}
@@ -171,7 +173,22 @@ func TestLocalPanel(t *testing.T) {
 		!strings.HasPrefix(get("/app.js", 200).Header().Get("Content-Type"), "text/javascript") {
 		t.Fatal("本机面板入口或静态资源类型异常")
 	}
-	get("/api/v1/info", 401)
+	for _, path := range []string{"/", "/index.html", "/app.js", "/assets/app.wasm"} {
+		if cache := get(path, 200).Header().Get("Cache-Control"); cache != "no-store" {
+			t.Fatalf("%s: Cache-Control = %q", path, cache)
+		}
+	}
+	for _, path := range []string{"/" + script, "/" + wasm} {
+		if cache := get(path, 200).Header().Get("Cache-Control"); cache != "private, max-age=31536000, immutable" {
+			t.Fatalf("%s: Cache-Control = %q", path, cache)
+		}
+	}
+	if cache := get("/fedcba9876543210fedc.wasm", 404).Header().Get("Cache-Control"); cache != "no-store" {
+		t.Fatalf("缺少的指纹资源不应缓存: %q", cache)
+	}
+	if cache := get("/api/v1/info", 401).Header().Get("Cache-Control"); cache != "no-store" {
+		t.Fatalf("API 不应缓存: %q", cache)
+	}
 	get("/api/v1/events", 401)
 	get("/?secret=x", 400)
 	for _, path := range []string{"/assets/", "/%2e%2e/outside", "/..%5coutside", "/index.html:stream", "/missing"} {

@@ -850,6 +850,7 @@
     <string name="activity_clear_warning">Удалить всю статистику на устройстве? Настройки сбора и активные соединения не изменятся.</string>
     <string name="activity_earlier">Предыдущий период</string>
     <string name="activity_later">Следующий период</string>
+    <string name="web_startup_failed">Не удалось загрузить панель.</string>
     <string name="common_retry">Повторить</string>
     <string name="error_details">Сведения об ошибке</string>
     <string name="error_view_details">Подробнее об ошибке</string>

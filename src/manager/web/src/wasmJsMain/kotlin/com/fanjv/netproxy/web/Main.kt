@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.window.ComposeViewport
@@ -71,6 +72,11 @@ fun main() {
             return@ComposeViewport
         }
 
+        LaunchedEffect(Unit) {
+            withFrameNanos { }
+            panelReady()
+        }
+
         // 切换设备时整体释放旧会话。旧请求即使延迟完成，也只持有原设备的传输对象。
         val transport = environment.transport
         key(transport) {
@@ -95,6 +101,9 @@ fun main() {
         }
     }
 }
+
+@JsFun("""() => document.dispatchEvent(new Event('netproxy-ready'))""")
+private external fun panelReady()
 
 // 由宿主提供页面时沿用实际端口；从模块 WebView 打开时使用默认连接。
 @JsFun("""() => location.protocol === 'http:' && ['127.0.0.1', '[::1]'].includes(location.hostname)

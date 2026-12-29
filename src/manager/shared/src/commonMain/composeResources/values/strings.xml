@@ -854,6 +854,7 @@
     <string name="activity_clear_warning">Delete all usage history on this device? Recording settings and active connections will not change.</string>
     <string name="activity_earlier">Previous period</string>
     <string name="activity_later">Next period</string>
+    <string name="web_startup_failed">Could not load the panel.</string>
     <string name="common_retry">Retry</string>
     <string name="error_details">Error details</string>
     <string name="error_view_details">View error details</string>

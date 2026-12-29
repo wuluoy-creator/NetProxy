@@ -8,11 +8,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -62,25 +65,29 @@ internal fun StatusMessage(
     retryLabel: String? = null,
     onRetry: (() -> Unit)? = null,
 ) {
-    Column(
-        modifier.fillMaxWidth().padding(horizontal = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        if (text == null) {
-            InfiniteProgressIndicator()
-            return@Column
+    Box(modifier.fillMaxWidth().padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
+        Column(
+            Modifier.widthIn(max = 360.dp).fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (text == null) {
+                InfiniteProgressIndicator()
+                return@Column
+            }
+            val colors = MiuixTheme.colorScheme
+            Text(text, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                style = MiuixTheme.textStyles.body1, color = colors.onSurface, textAlign = TextAlign.Center)
+            if (hint != null) Text(hint, style = MiuixTheme.textStyles.body2,
+                color = colors.onSurfaceVariantSummary, textAlign = TextAlign.Center)
+            if (onRetry != null) TextButton(
+                text = retryLabel ?: stringResource(Res.string.common_retry),
+                colors = ButtonDefaults.textButtonColors(color = colors.primary.copy(alpha = 0.12f), textColor = colors.primary),
+                textStyle = MiuixTheme.textStyles.body2,
+                insideMargin = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                onClick = onRetry,
+            )
         }
-        val color = MiuixTheme.colorScheme.onSurfaceVariantSummary
-        Text(text, style = MiuixTheme.textStyles.body2, color = color, textAlign = TextAlign.Center)
-        if (hint != null) Text(hint, style = MiuixTheme.textStyles.footnote1, color = color, textAlign = TextAlign.Center)
-        if (onRetry != null) TextButton(
-            text = retryLabel ?: stringResource(Res.string.common_retry),
-            colors = ButtonDefaults.textButtonColors(color = Color.Transparent, textColor = MiuixTheme.colorScheme.primary),
-            textStyle = MiuixTheme.textStyles.body2,
-            insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-            onClick = onRetry,
-        )
     }
 }
 

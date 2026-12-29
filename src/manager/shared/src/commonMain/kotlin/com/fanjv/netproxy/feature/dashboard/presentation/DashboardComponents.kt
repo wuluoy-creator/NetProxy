@@ -2,33 +2,28 @@ package com.fanjv.netproxy.feature.dashboard.presentation
 
 import com.fanjv.netproxy.core.module.TrafficSample
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -40,14 +35,12 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fanjv.netproxy.core.ui.component.AppContentCard
+import com.fanjv.netproxy.core.ui.theme.isInDarkTheme
 import com.fanjv.netproxy.shared.resources.Res
 import com.fanjv.netproxy.shared.resources.dashboard_download
 import com.fanjv.netproxy.shared.resources.dashboard_upload
@@ -58,9 +51,6 @@ import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
-
-private val DownloadColor = Color(0xFF2196F3)
-private val UploadColor = Color(0xFF4CAF50)
 
 /** 服务状态、实时速率与最近流量趋势。 */
 @Composable
@@ -94,30 +84,18 @@ fun SpeedChartCard(
                 enter = expandVertically() + fadeIn(),
                 exit = shrinkVertically() + fadeOut()
             ) {
-                Column {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp)
-                            .padding(bottom = 7.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        SpeedLabel(stringResource(Res.string.dashboard_download), downloadSpeed, DownloadColor, Modifier.weight(1f))
-                        SpeedLabel(stringResource(Res.string.dashboard_upload), uploadSpeed, UploadColor, Modifier.weight(1f), TextAlign.End)
+                val dark = isInDarkTheme()
+                val downloadColor = if (dark) Color(0xFF8ABFFF) else Color(0xFF1765BB)
+                val uploadColor = if (dark) Color(0xFF79DDB5) else Color(0xFF16765A)
+                Column(
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        SpeedLabel(stringResource(Res.string.dashboard_download), downloadSpeed, downloadColor, Modifier.weight(1f))
+                        SpeedLabel(stringResource(Res.string.dashboard_upload), uploadSpeed, uploadColor, Modifier.weight(1f))
                     }
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(112.dp)
-                            .padding(horizontal = 16.dp)
-                            .padding(bottom = 15.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        SpeedChart(
-                            trafficSamples = trafficSamples,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    }
+                    SpeedChart(trafficSamples, downloadColor, uploadColor, Modifier.fillMaxWidth().height(84.dp))
                 }
             }
         }
@@ -125,83 +103,76 @@ fun SpeedChartCard(
 }
 
 @Composable
-private fun SpeedLabel(label: String, value: String, color: Color, modifier: Modifier, align: TextAlign = TextAlign.Start) {
-    Text(
-        text = buildAnnotatedString {
-            withStyle(SpanStyle(color = color)) { append(label) }
-            append("  ")
-            append(value)
-        },
-        modifier = modifier,
-        style = MiuixTheme.textStyles.body2,
-        color = colorScheme.onSurfaceVariantActions,
-        textAlign = align,
-    )
+private fun SpeedLabel(label: String, value: String, color: Color, modifier: Modifier) {
+    val valueStyle = MiuixTheme.textStyles.headline2
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Spacer(Modifier.size(7.dp).background(color, CircleShape))
+            Text(label, style = MiuixTheme.textStyles.body2, color = colorScheme.onSurfaceVariantSummary,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Text(
+            text = value,
+            color = colorScheme.onSurface,
+            style = valueStyle,
+            maxLines = 1,
+            autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = valueStyle.fontSize),
+        )
+    }
 }
 
-/** 将最近一段流量采样绘制为双折线。 */
 @Composable
 private fun SpeedChart(
     trafficSamples: List<TrafficSample>,
-    modifier: Modifier = Modifier
+    downloadColor: Color,
+    uploadColor: Color,
+    modifier: Modifier,
 ) {
     val geometry = remember(trafficSamples) { trafficChartGeometry(trafficSamples) }
-    var fromGeometry by remember { mutableStateOf(geometry) }
-    var targetGeometry by remember { mutableStateOf(geometry) }
-    val animationProgress = remember { Animatable(1f) }
-    LaunchedEffect(geometry) {
-        if (geometry == targetGeometry) return@LaunchedEffect
-        fromGeometry = targetGeometry
-        targetGeometry = geometry
-        animationProgress.snapTo(0f)
-        animationProgress.animateTo(
-            targetValue = 1f,
-            animationSpec = tween(durationMillis = 700, easing = FastOutSlowInEasing)
-        )
-    }
-    val gridColor = colorScheme.onSurfaceVariantActions.copy(alpha = 0.12f)
+    val gridColor = colorScheme.onSurfaceVariantActions.copy(alpha = 0.14f)
     Spacer(modifier.drawWithCache {
-        val line = Path()
-        val fill = Path()
         val stroke = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-        val down = Brush.verticalGradient(listOf(DownloadColor.copy(alpha = 0.25f), Color.Transparent))
-        val up = Brush.verticalGradient(listOf(UploadColor.copy(alpha = 0.15f), Color.Transparent))
-        // 在绘制阶段读取动画进度，避免每帧重组和创建两组插值点。
+        val gridStroke = 1.dp.toPx()
+        // 采样或尺寸变化时才重建曲线；滚动和玻璃层重绘复用路径。
+        val download = trafficLine(geometry.download, size)
+        val upload = trafficLine(geometry.upload, size)
+        fun area(line: Path) = Path().apply {
+            addPath(line)
+            lineTo(size.width, size.height)
+            lineTo(0f, size.height)
+            close()
+        }
+        val downloadArea = area(download)
+        val uploadArea = area(upload)
+        val downloadFill = Brush.verticalGradient(listOf(downloadColor.copy(alpha = 0.2f), Color.Transparent))
+        val uploadFill = Brush.verticalGradient(listOf(uploadColor.copy(alpha = 0.15f), Color.Transparent))
         onDrawBehind {
             for (index in 1..3) {
                 val y = size.height * index / 4f
-                drawLine(gridColor, Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
+                drawLine(gridColor, Offset(0f, y), Offset(size.width, y), gridStroke)
             }
-            val progress = animationProgress.value
-            val from = fromGeometry
-            val to = targetGeometry
-            fun drawSeries(start: List<Offset>, points: List<Offset>, color: Color, brush: Brush) {
-                line.rewind()
-                fill.rewind()
-                val first = points.chartPoint(start, 0, progress)
-                line.moveTo(first.x * size.width, (1f - first.y) * size.height)
-                var current = points.chartPoint(start, 1, progress)
-                for (index in 2..points.lastIndex) {
-                    val next = points.chartPoint(start, index, progress)
-                    val midpoint = (current + next) / 2f
-                    line.quadraticTo(
-                        current.x * size.width, (1f - current.y) * size.height,
-                        midpoint.x * size.width, (1f - midpoint.y) * size.height,
-                    )
-                    current = next
-                }
-                line.lineTo(current.x * size.width, (1f - current.y) * size.height)
-                fill.addPath(line)
-                fill.lineTo(current.x * size.width, size.height)
-                fill.lineTo(first.x * size.width, size.height)
-                fill.close()
-                drawPath(fill, brush)
-                drawPath(line, color, style = stroke)
-            }
-            drawSeries(from.download, to.download, DownloadColor, down)
-            drawSeries(from.upload, to.upload, UploadColor, up)
+            drawPath(downloadArea, downloadFill)
+            drawPath(uploadArea, uploadFill)
+            drawPath(download, downloadColor, style = stroke)
+            drawPath(upload, uploadColor, style = stroke)
         }
     })
+}
+
+private fun trafficLine(points: List<Offset>, size: Size): Path = Path().apply {
+    val first = points.first()
+    moveTo(first.x * size.width, (1f - first.y) * size.height)
+    var current = points[1]
+    for (index in 2..points.lastIndex) {
+        val next = points[index]
+        val midpoint = (current + next) / 2f
+        quadraticTo(
+            current.x * size.width, (1f - current.y) * size.height,
+            midpoint.x * size.width, (1f - midpoint.y) * size.height,
+        )
+        current = next
+    }
+    lineTo(current.x * size.width, (1f - current.y) * size.height)
 }
 
 /** 仪表盘中的单行摘要。 */

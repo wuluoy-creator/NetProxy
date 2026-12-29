@@ -317,20 +317,29 @@ private fun ManagerHome(
     onReconnect: () -> Unit,
 ) {
     val availability = LocalHostAvailability.current
-    val dashboard = viewModel { models.dashboard() }
-    LaunchedEffect(dashboard, availability) { dashboard.setAvailability(availability) }
-    ManagerVisibilityEffect(dashboard, remote, dashboard::setVisible)
     if (availability == null) {
         ContentStatus(PaddingValues(), text = "", loading = true)
         return
     }
+    val navigator = LocalNavigator.current
+    val onMain = navigator.backStack.lastOrNull() == Route.Main
+    val selected = pages.getOrNull(pager.selectedPage)
+    val settled = pages.getOrNull(pager.pagerState.settledPage)
+    // 转场结束前保留离场页的快照；预组合的邻页不发起读取。
+    fun visible(destination: AppDestination) = onMain && (selected == destination || settled == destination)
+    val dashboard = viewModel { models.dashboard() }
+    LaunchedEffect(dashboard, availability) { dashboard.setAvailability(availability) }
+    if (visible(AppDestination.Dashboard)) {
+        ManagerVisibilityEffect(dashboard, remote, dashboard::setVisible)
+    }
     val policy = if (AppDestination.Nodes in pages) {
         val model = viewModel { models.policy() }
-        ManagerVisibilityEffect(model, remote, model::setVisible)
+        if (visible(AppDestination.Nodes)) {
+            ManagerVisibilityEffect(model, remote, model::setVisible)
+        }
         model
     } else null
 
-    val navigator = LocalNavigator.current
     val homeBack by remember(pager, navigator) {
         derivedStateOf { navigator.backStack.size == 1 && pager.selectedPage != 0 }
     }
@@ -344,7 +353,7 @@ private fun ManagerHome(
             AppDestination.Dashboard -> Dashboard(dashboard, padding, onReconnect)
             AppDestination.Nodes -> PolicyScreen(padding, active, checkNotNull(policy), preferences)
             AppDestination.Subscriptions -> SubscriptionsScreen(
-                padding, active, nodes, viewModel { models.subscriptions() }, filePicker(nodes),
+                padding, active && onMain, nodes, viewModel { models.subscriptions() }, filePicker(nodes),
             )
             AppDestination.Settings -> SettingsScreen(padding)
         }

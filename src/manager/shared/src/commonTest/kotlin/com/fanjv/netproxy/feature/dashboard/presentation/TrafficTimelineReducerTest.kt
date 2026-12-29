@@ -62,34 +62,13 @@ class TrafficTimelineReducerTest {
     }
 
     @Test
-    fun `geometry stretches a short history across the chart`() {
+    fun `geometry stretches both series across the chart using the same scale`() {
         val geometry = trafficChartGeometry(
             listOf(TrafficSample(1, 0, 0), TrafficSample(2, 100, 50))
         )
 
-        assertEquals(0f, geometry.download.first().x)
-        assertEquals(1f, geometry.download.last().x)
+        val peak = 100f * 1.15f
+        assertEquals(listOf(Offset(0f, 0f), Offset(1f, 100f / peak)), geometry.download)
+        assertEquals(listOf(Offset(0f, 0f), Offset(1f, 50f / peak)), geometry.upload)
     }
-
-    @Test
-    fun `geometry interpolation follows the target frame`() {
-        val from = TrafficChartGeometry(
-            download = listOf(Offset(0f, 0f), Offset(1f, 0.2f)),
-            upload = listOf(Offset(0f, 0.4f), Offset(1f, 0.6f))
-        )
-        val to = TrafficChartGeometry(
-            download = listOf(Offset(0f, 0.4f), Offset(0.5f, 0.8f), Offset(1f, 1f)),
-            upload = listOf(Offset(0f, 0.2f), Offset(1f, 0.1f))
-        )
-
-        val halfway = to.download.indices.map { to.download.chartPoint(from.download, it, 0.5f) }
-
-        assertEquals(3, halfway.size)
-        assertEquals(0.2f, halfway[0].y)
-        assertEquals(to.download[2], halfway[2])
-        assertEquals(from.download[0], to.download.chartPoint(from.download, 0, 0f))
-        assertEquals(to.download, to.download.indices.map { to.download.chartPoint(from.download, it, 1f) })
-        assertEquals(to.upload, to.upload.indices.map { to.upload.chartPoint(from.upload, it, 1f) })
-    }
-
 }

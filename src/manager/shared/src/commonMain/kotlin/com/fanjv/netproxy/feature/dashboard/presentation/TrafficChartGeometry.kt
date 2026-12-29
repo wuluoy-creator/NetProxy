@@ -2,7 +2,6 @@ package com.fanjv.netproxy.feature.dashboard.presentation
 
 import com.fanjv.netproxy.core.module.TrafficSample
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.lerp
 
 data class TrafficChartGeometry(
     val download: List<Offset>,
@@ -19,12 +18,6 @@ fun trafficChartGeometry(samples: List<TrafficSample>): TrafficChartGeometry {
         download = normalizedSeries(samples, maxSpeed) { it.downloadBytesPerSecond },
         upload = normalizedSeries(samples, maxSpeed) { it.uploadBytesPerSecond },
     )
-}
-
-fun List<Offset>.chartPoint(from: List<Offset>, index: Int, progress: Float): Offset {
-    val target = this[index]
-    if (progress >= 1f || index >= from.size) return target
-    return lerp(from[index], target, progress.coerceAtLeast(0f))
 }
 
 private inline fun normalizedSeries(

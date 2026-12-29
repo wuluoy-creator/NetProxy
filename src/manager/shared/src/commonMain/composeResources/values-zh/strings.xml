@@ -880,6 +880,7 @@
     <string name="activity_clear_warning">将删除此设备上的全部流量统计记录，不影响记录开关和当前连接。</string>
     <string name="activity_earlier">上一时段</string>
     <string name="activity_later">下一时段</string>
+    <string name="web_startup_failed">无法加载管理面板。</string>
     <string name="common_retry">重试</string>
     <string name="error_details">错误详情</string>
     <string name="error_view_details">查看错误详情</string>

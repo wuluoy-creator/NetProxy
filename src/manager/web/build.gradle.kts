@@ -1,5 +1,8 @@
+import groovy.json.JsonOutput
 import java.security.MessageDigest
 import java.util.HexFormat
+import javax.xml.parsers.DocumentBuilderFactory
+import org.w3c.dom.Element
 import org.jetbrains.kotlin.gradle.targets.wasm.binaryen.BinaryenEnvSpec
 import org.jetbrains.kotlin.gradle.targets.wasm.binaryen.BinaryenExec
 import org.jetbrains.kotlin.gradle.targets.wasm.binaryen.BinaryenPlugin
@@ -58,12 +61,36 @@ compose.resources {
 
 val editorLicense = layout.projectDirectory.file("licenses/Scripta-LICENSE.txt")
 val clientVersion = rootProject.extra["netproxyClientVersion"].toString()
+val sharedResources = rootProject.layout.projectDirectory.dir("shared/src/commonMain/composeResources")
+val startupLocales = mapOf(
+    "en" to "values", "zh" to "values-zh", "ru" to "values-ru",
+    "pt-br" to "values-pt-rBR", "pt-pt" to "values-pt-rPT",
+).mapValues { (_, folder) -> sharedResources.file("$folder/strings.xml").asFile }
 tasks.named<ProcessResources>("wasmJsProcessResources") {
     from(rootProject.files("../../LICENSE", "../../NOTICE", editorLicense)) {
         into("licenses")
     }
     inputs.property("netproxyClientVersion", clientVersion)
-    filesMatching("index.html") { expand("netproxyVersion" to clientVersion) }
+    inputs.files(startupLocales.values)
+    filesMatching("index.html") {
+        // Wasm 启动失败时无法读取 Compose 资源，直接从同一份词条生成入口文案。
+        val parser = DocumentBuilderFactory.newDefaultInstance().newDocumentBuilder()
+        val messages = startupLocales.mapValues { (_, file) ->
+            val nodes = parser.parse(file).getElementsByTagName("string")
+            val strings = (0 until nodes.length).associate { index ->
+                val node = nodes.item(index) as Element
+                node.getAttribute("name") to node.textContent
+            }
+            listOf(strings.getValue("web_startup_failed"), strings.getValue("common_retry"))
+        }
+        val (failed, retry) = messages.getValue("en")
+        expand(
+            "netproxyVersion" to clientVersion,
+            "netproxyStartupMessages" to JsonOutput.toJson(messages).replace("<", "\\u003c"),
+            "netproxyStartupFailed" to failed,
+            "netproxyStartupRetry" to retry,
+        )
+    }
 }
 
 // 两种构建共用 Kotlin 的 webpack 输入目录，同时请求时先打完开发包。
@@ -88,9 +115,9 @@ tasks.named<Sync>("wasmJsBrowserDistribution") {
         }
         val index = root.resolve("index.html")
         index.writeText(index.readText().replace(
-            """<script defer src="./netproxy.js">""",
+            """<script id="netproxy-bundle" defer src="./netproxy.js">""",
             """$preload
-  <script defer src="./${script.name}">""",
+  <script id="netproxy-bundle" defer src="./${script.name}">""",
         ))
     }
 }
