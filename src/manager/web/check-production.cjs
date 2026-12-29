@@ -70,10 +70,11 @@ async function check() {
         const policy = { groups: [], live: false, core_started_at_millis: 0, config_revision: 'fixture' }
         if (path.endsWith('/policy-groups')) return Promise.resolve(Response.json(reply('policy.groups', policy)))
         if (path.endsWith('/events')) {
-          const frames = { status, traffic }
-          if (topics.includes('groups')) frames.groups = policy
-          const frame = Object.entries(frames).map(([event, data]) =>
-            'event: ' + event + '\ndata: ' + JSON.stringify(reply('fixture', data)) + '\n\n').join('')
+          // 宿主只发送已订阅的主题；客户端收到未订阅的帧会结束读取。
+          const frame = Object.entries({ status, traffic, groups: policy })
+            .filter(([event]) => topics.includes(event))
+            .map(([event, data]) => 'event: ' + event + '\ndata: ' + JSON.stringify(reply('fixture', data)) + '\n\n')
+            .join('')
           return Promise.resolve(new Response(new ReadableStream({
             start(controller) { controller.enqueue(new TextEncoder().encode(frame)) }
           }), { headers: { 'Content-Type': 'text/event-stream' } }))
@@ -96,7 +97,8 @@ async function check() {
     await page.getByRole('switch', { name: '服务状态' }).waitFor()
     assert.equal(await page.evaluate(() => window.apiOrigin), origin, '本机面板应沿用实际 API 端口')
     await page.getByRole('menu').filter({ hasText: /出站模式\s+Rule/ }).first().waitFor()
-    await page.getByText('156 KB/s', { exact: true }).waitFor()
+    // Compose 将服务状态、标题和速率合并到同一个无障碍节点。
+    await page.getByText(/(?:^|\s)156 KB\/s(?:\s|$)/).waitFor()
     const ready = Math.round(await page.evaluate(() => performance.now()))
     const requests = await page.evaluate(() => performance.getEntriesByType('resource')
       .filter(r => r.name.startsWith(location.origin)).map(r => [new URL(r.name).pathname, r.initiatorType]))
