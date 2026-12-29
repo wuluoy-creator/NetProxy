@@ -60,7 +60,7 @@ jobs:
       VERSION: ${{ needs.build.outputs.version }}
       COMMIT_COUNT: ${{ needs.build.outputs.commit_count }}
       MODULE_NAME: ${{ needs.build.outputs.module_name }}
-          steps:
+    steps:
       - name: 拉取发布脚本与更新日志
         uses: actions/checkout@v7
         with:
